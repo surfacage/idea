@@ -130,7 +130,7 @@ dialog::backdrop{background:#0009}
 #stage{flex:1;min-height:0;display:grid;place-items:center;background:#93a1a1;overflow:hidden}
 #pg{position:relative;background:#fff}#pg canvas{position:absolute;inset:0;width:100%;height:100%}#wet{pointer-events:none}
 #ring{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;border:1px solid #073642;box-shadow:0 0 0 1px #fff,inset 0 0 0 1px #fff}
-.kit .row span{flex:1}.slides{gap:16px}.slides label{flex:1;font-size:14px;font-weight:700}.slides output{font-weight:400}.slides input{display:block;width:100%;min-height:32px}
+.kit .row>span{flex:1}.kit .row>button{padding:8px 10px}.kit .row{gap:6px}.kit .slides{gap:16px}.kit input:disabled{opacity:.4}.slides label{flex:1;font-size:14px;font-weight:700}.slides output{font-weight:400}.slides input{display:block;width:100%;min-height:32px}
 #cv{touch-action:none;cursor:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .kit{flex:none;border-top:1.5px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;-webkit-user-select:none;user-select:none}
 .kit .row{align-items:center;flex-wrap:nowrap}.kit [aria-pressed=true]{background:var(--act);color:var(--actink)}
@@ -173,7 +173,7 @@ dialog::backdrop{background:#0009}
   <div class="bar" id="drbar"><button type="button" id="drx">Cancel</button><span id="felt" class="hint" role="status"></span><button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button><button type="button" class="go" id="drok">Done</button></div>
   <div class="bar" id="drask" role="alert" hidden><b>Discard this drawing?</b><button type="button" class="bad" id="dryes">Discard</button><button type="button" id="drno">Keep drawing</button></div>
   <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><canvas id="wet" aria-hidden="true"></canvas></div><i id="ring" hidden></i></div>
-  <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><span></span><button type="button" id="wipe">Clear</button></div>
+  <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="line" title="Straight line (L). Hold Shift for level, upright or diagonal" aria-pressed="false">Line</button><button type="button" id="fill" title="Fill an area (F)" aria-pressed="false">Fill</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><span></span><button type="button" id="wipe">Clear</button></div>
     <div class="row slides"><label>Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
     <div id="inks" role="group" aria-label="Colours"></div></div></dialog>
 <dialog id="who" aria-label="Account"></dialog>
@@ -618,29 +618,36 @@ N.addEventListener('paste',e=>{const c=e.clipboardData;if(!c||[...c.items].some(
   touch();blank()});
 $('f-file').onchange=e=>{addPics([...e.target.files]);e.target.value=''};
 // Drawing page. Lines are kept as points until Done, so undo works and an unfinished drawing survives a reload with the draft
-let K=null,ink='#073642',rubber=false,penSeen=false,now=null;
+let K=null,ink='#073642',held='pen',penSeen=false,now=null;
 const cv=$('cv'),cx=cv.getContext('2d'),wet=$('wet'),wx=wet.getContext('2d'); // a line in progress is on the wet layer, so it doesn't darken where it crosses itself
 const recall=k=>store.get(k);
 const brush={pen:{s:6,o:100},rub:{s:24,o:100}};try{const b=JSON.parse(recall('brush'));for(const t in brush)for(const k in brush[t])if(b[t][k]>=1&&b[t][k]<=100)brush[t][k]=b[t][k]}catch{}
-const tool=()=>brush[(now?now.rub:rubber)?'rub':'pen'];
+const tool=()=>brush[(now?now.rub:held==='rub')?'rub':'pen']; // line and fill share the pen's settings
 const dot=(g,c,x,y,w)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,w/2,0,7);g.fill()};
 function piece(g,l,n){const p=l.p,x=p[n*3],y=p[n*3+1],w=p[n*3+2];if(!n)return dot(g,l.c,x,y,w);
   const a=p[n*3-3],b=p[n*3-2],px=n>1?(p[n*3-6]+a)/2:a,py=n>1?(p[n*3-5]+b)/2:b;g.strokeStyle=l.c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(a,b,(a+x)/2,(b+y)/2);g.stroke()}
 const tail=(g,l)=>{const p=l.p,n=p.length;if(n>5){g.strokeStyle=l.c;g.lineWidth=p[n-1];g.lineCap='round';g.beginPath();g.moveTo((p[n-6]+p[n-3])/2,(p[n-5]+p[n-2])/2);g.lineTo(p[n-3],p[n-2]);g.stroke()}};
 const paper=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height)};
 const dry=a=>{cx.globalAlpha=a;cx.drawImage(wet,0,0);cx.globalAlpha=1;wx.clearRect(0,0,wet.width,wet.height)};
+// Fill: spread from a point over touching pixels of nearly the same colour, plus one pixel to close the soft edge of the lines around it
+function pour(l){const W=cv.width,H=cv.height,d=cx.getImageData(0,0,W,H).data,[X,Y]=l.at,s=(Y*W+X)*4,R=d[s],G=d[s+1],B=d[s+2],m=new Uint8Array(W*H),q=new Int32Array(W*H),T=60;let n=0;
+  const see=i=>{if(m[i])return;const j=i*4;if(Math.abs(d[j]-R)<=T&&Math.abs(d[j+1]-G)<=T&&Math.abs(d[j+2]-B)<=T){m[i]=1;q[n++]=i}};see(Y*W+X);
+  for(let k=0;k<n;k++){const i=q[k],x=i%W;if(x)see(i-1);if(x<W-1)see(i+1);if(i>=W)see(i-W);if(i<W*(H-1))see(i+W)}
+  const o=wx.createImageData(W,H),v=parseInt(l.c.slice(1),16),put=i=>{const j=i*4;o.data[j]=v>>16;o.data[j+1]=v>>8&255;o.data[j+2]=v&255;o.data[j+3]=255};
+  for(let k=0;k<n;k++){const i=q[k],x=i%W;put(i);if(x)put(i-1);if(x<W-1)put(i+1);if(i>=W)put(i-W);if(i<W*(H-1))put(i+W)}
+  wx.putImageData(o,0,0);dry(l.a)}
 const lay=l=>{const g=l.a<1?wx:cx;wx.clearRect(0,0,wet.width,wet.height);for(let n=0;n<l.p.length/3;n++)piece(g,l,n);tail(g,l);if(l.a<1)dry(l.a)}; // one finished line
-function redraw(){paper();if(K.base)cx.drawImage(K.base,0,0,cv.width,cv.height);for(const l of K.lines)if(l.wipe)paper();else lay(l);kit()}
-function kit(){$('undo').disabled=!K.lines.length;$('redo').disabled=!K.redo.length;$('pen').setAttribute('aria-pressed',!rubber);$('rub').setAttribute('aria-pressed',rubber);
+function redraw(){paper();if(K.base)cx.drawImage(K.base,0,0,cv.width,cv.height);for(const l of K.lines)if(l.wipe)paper();else if(l.at)pour(l);else lay(l);kit()}
+function kit(){$('undo').disabled=!K.lines.length;$('redo').disabled=!K.redo.length;for(const m of['pen','line','fill','rub'])$(m).setAttribute('aria-pressed',held===m);$('nib').disabled=held==='fill';
   const t=tool();$('nib').value=t.s;$('nibv').textContent=t.s;$('opa').value=t.o;$('opav').textContent=t.o+'%';ring();
-  for(const b of $('inks').querySelectorAll('button'))b.setAttribute('aria-pressed',!rubber&&b.dataset.k===ink)}
+  for(const b of $('inks').querySelectorAll('button'))b.setAttribute('aria-pressed',held!=='rub'&&b.dataset.k===ink)}
 const fit=()=>{const st=$('stage'),k=Math.min((st.clientWidth-16)/cv.width,(st.clientHeight-16)/cv.height);$('pg').style.width=cv.width*k+'px';$('pg').style.height=cv.height*k+'px'};
 // The cursor is a circle the size of the brush. With a pressure pen that is the widest line, at full pressure
-let over=null;function ring(e){if(e)over=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};const o=$('ring');o.hidden=!over;if(!over)return;const d=Math.max(5,tool().s);o.style.width=o.style.height=d+'px';o.style.transform=`translate(${over.x-d/2}px,${over.y-d/2}px)`}
+let over=null;function ring(e){if(e)over=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};const o=$('ring');o.hidden=!over;if(!over)return;const d=held==='fill'&&!now?.rub?12:Math.max(5,tool().s);o.style.width=o.style.height=d+'px';o.style.transform=`translate(${over.x-d/2}px,${over.y-d/2}px)`}
 const hold=()=>{if(!E)return;E.sketch={on:K.on,w:cv.width,h:cv.height,lines:K.lines};touch()};
 async function sketch(on,back){const e=E;let base=null;
   if(on){const p=e.pics.find(x=>x.name===on);try{base=await img(p.buf?p.url??=URL.createObjectURL(new Blob([p.buf],{type:p.type})):await pic(on))}catch{delete e.sketch;$('pich').textContent='That drawing could not be opened. Try again.';return}if(E!==e)return}
-  K={on,base,lines:back?.lines||[],redo:[]};now=null;rubber=false;$('felt').textContent='';$('drask').hidden=true;$('drbar').hidden=false;show($('dr'));
+  K={on,base,lines:back?.lines||[],redo:[]};now=null;held='pen';$('felt').textContent='';$('drask').hidden=true;$('drbar').hidden=false;show($('dr'));
   const st=$('stage'),k=1600/Math.max(st.clientWidth,st.clientHeight);over=null;cv.width=wet.width=back?.w||base?.naturalWidth||Math.round(st.clientWidth*k);cv.height=wet.height=back?.h||base?.naturalHeight||Math.round(st.clientHeight*k);fit();redraw()}
 // How hard the pen presses, 0 to 1, or null when the device doesn't say. Some tablets call themselves a mouse; a real mouse always reports exactly 0.5
 const force=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:null):e.pointerType==='mouse'&&e.pressure>0&&e.pressure!==.5?e.pressure:null;
@@ -648,22 +655,25 @@ const spotOn=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width,f=force(e
   if(f!=null){now.f=now.f==null?f:now.f*.4+f*.6;now.lo=Math.min(now.lo??1,f);now.hi=Math.max(now.hi??0,f)}
   const z=tool().s*(now.f==null?1:.06+.94*now.f**1.2);return[(e.clientX-b.left)*k,(e.clientY-b.top)*k,z*k].map(v=>Math.round(v*10)/10)};
 cv.addEventListener('pointerdown',e=>{if(!K||now||(e.button&&e.button!==5))return;if(e.pointerType==='pen')penSeen=true;else if(e.pointerType==='touch'&&penSeen)return; // a resting palm
-  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}const rub=rubber||e.button===5; // 5 is the eraser end of a pen
-  now={id:e.pointerId,rub,l:{c:rub?'#ffffff':ink,p:[]}};now.l.a=tool().o/100;wet.style.opacity=now.l.a;now.l.p.push(...spotOn(e));piece(wx,now.l,0);ring(e)});
-cv.addEventListener('pointermove',e=>{if(!now||now.id===e.pointerId)ring(e);if(now?.id!==e.pointerId)return;const all=e.getCoalescedEvents?.()||[];for(const q of all.length?all:[e]){const[x,y,w]=spotOn(q),p=now.l.p,n=p.length;if(Math.hypot(x-p[n-3],y-p[n-2])<2)continue;p.push(x,y,w);piece(wx,now.l,p.length/3-1)}});
-const lift=e=>{if(now?.id!==e.pointerId)return;lay(now.l);K.lines.push(now.l);if(e.pointerType!=='touch'){const on=now.hi-now.lo>.02;if(on)K.felt=true;$('felt').textContent=K.felt?'Pen pressure on':'No pen pressure'}K.redo=[];now=null;kit();hold()};
+  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}const rub=held==='rub'||e.button===5; // 5 is the eraser end of a pen
+  if(held==='fill'&&!rub){const b=cv.getBoundingClientRect(),on=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v))),l={c:ink,a:tool().o/100,at:[on((e.clientX-b.left)*cv.width/b.width,cv.width),on((e.clientY-b.top)*cv.height/b.height,cv.height)]};ring(e);pour(l);K.lines.push(l);K.redo=[];kit();hold();return}
+  now={id:e.pointerId,rub,line:held==='line'&&!rub,l:{c:rub?'#ffffff':ink,p:[]}};now.l.a=tool().o/100;wet.style.opacity=now.l.a;now.l.p.push(...spotOn(e));if(now.line)now.l.p[2]=Math.round(tool().s*cv.width/cv.getBoundingClientRect().width*10)/10;piece(wx,now.l,0);ring(e)});
+cv.addEventListener('pointermove',e=>{if(!now||now.id===e.pointerId)ring(e);if(now?.id!==e.pointerId)return;if(now.line){let[x,y]=spotOn(e);const p=now.l.p,[a,b,w]=p;if(e.shiftKey){const d=Math.hypot(x-a,y-b),t=Math.round(Math.atan2(y-b,x-a)/(Math.PI/4))*Math.PI/4;x=Math.round((a+d*Math.cos(t))*10)/10;y=Math.round((b+d*Math.sin(t))*10)/10}
+    p.splice(3,3,x,y,w);wx.clearRect(0,0,wet.width,wet.height);piece(wx,now.l,0);piece(wx,now.l,1);tail(wx,now.l);return}
+  const all=e.getCoalescedEvents?.()||[];for(const q of all.length?all:[e]){const[x,y,w]=spotOn(q),p=now.l.p,n=p.length;if(Math.hypot(x-p[n-3],y-p[n-2])<2)continue;p.push(x,y,w);piece(wx,now.l,p.length/3-1)}});
+const lift=e=>{if(now?.id!==e.pointerId)return;lay(now.l);K.lines.push(now.l);if(e.pointerType!=='touch'&&!now.line){const on=now.hi-now.lo>.02;if(on)K.felt=true;$('felt').textContent=K.felt?'Pen pressure on':'No pen pressure'}K.redo=[];now=null;kit();hold()};
 for(const n of['pointerleave','pointerout'])cv.addEventListener(n,()=>{if(!now){over=null;ring()}});
 for(const[i,k]of[['nib','s'],['opa','o']])$(i).oninput=e=>{tool()[k]=+e.target.value;remember('brush',JSON.stringify(brush));kit()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-$('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;rubber=false;kit()}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;rubber=false;kit()}}}));
-$('pen').onclick=()=>{rubber=false;kit()};$('rub').onclick=()=>{rubber=true;kit()};
+$('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;if(held==='rub')held='pen';kit()}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;if(held==='rub')held='pen';kit()}}}));
+for(const m of['pen','line','fill','rub'])$(m).onclick=()=>{held=m;kit()};
 const undo=()=>{if(!K.lines.length||now)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(!K.redo.length||now)return;K.lines.push(K.redo.pop());redraw();hold()};
 $('undo').onclick=undo;$('redo').onclick=redo;$('wipe').onclick=()=>{if(now||(!K.base&&!K.lines.length)||K.lines.at(-1)?.wipe)return;K.lines.push({wipe:true});K.redo=[];redraw();hold()};
-// Drawing keys: E eraser, P pen, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
+// Drawing keys: E eraser, P pen, L line, F fill, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
 document.addEventListener('keydown',e=>{if(!K||!$('dr').open||!$('drask').hidden||e.altKey)return;const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}}
-  else if(k==='e'||k==='p'){e.preventDefault();if(!now){rubber=k==='e';kit()}}});
+  else{const m={e:'rub',p:'pen',l:'line',f:'fill'}[k];if(m){e.preventDefault();if(!now){held=m;kit()}}}});
 const shut=()=>{if(E){delete E.sketch;if(E.dirty)touch()}K=null;now=null;$('dr').close()};
 const leave=()=>{if(!K.lines.length)return shut();$('drask').hidden=false;$('drbar').hidden=true;$('drno').focus()};
 $('drx').onclick=leave;$('dryes').onclick=shut;$('drno').onclick=()=>{$('drask').hidden=true;$('drbar').hidden=false};
