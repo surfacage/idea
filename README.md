@@ -4,7 +4,7 @@ A phone-friendly place to keep art ideas, in a single file, `index.html`. Each i
 
 Everything is saved in the owner's OneDrive, under `Code/Idea`:
 
-- `ideas.xlsx` holds the ideas (sheet `Ideas`) and their connections (sheet `Relationships`). Rows can be edited in Excel; keep the sheet and column names.
+- `ideas.xlsx` holds the ideas (sheet `Ideas`) and their connections (sheet `Relationships`). The sheet `Saved values` remembers every fandom, character, relationship and additional tag, one column each, for reuse. Rows can be edited in Excel; keep the sheet and column names.
 - `images/` holds the pictures. Large photos are shrunk to about 2000 pixels.
 
 If the folder or workbook is missing, the app creates it.

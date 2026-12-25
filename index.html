@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <title>Idea wall</title>
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<meta name="theme-color" content="#eee8d5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#073642" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#eee8d5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23002b36'/%3E%3Cpath d='M8 8h30v30H8z' fill='%231f78b8'/%3E%3Cpath d='M42 8h14v14H42z' fill='%23b58900'/%3E%3Cpath d='M42 26h14v30H42z' fill='%23bf2b73'/%3E%3Cpath d='M8 42h30v14H8z' fill='%232aa198'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <style>
 /* Solarized palette, a few accents deepened so small text stays readable. Swatches: each tag owns a paint colour; an idea without a picture is a flat field of it. */
-:root{color-scheme:light dark;--bg:light-dark(#fdf6e3,#002b36);--ink:light-dark(#073642,#eee8d5);--soft:light-dark(#50666d,#93a1a1);--line:light-dark(#d5cfba,#24515d);--panel:light-dark(#eee8d5,#073642);--band:light-dark(#eee8d5,#073642);--bandink:var(--ink);--act:light-dark(#1a6ea8,#4ba3e0);--actink:light-dark(#fffdf6,#00212b);--bad:light-dark(#b8231f,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;/* always Solarized Light; the second value of each pair is the dark one */--bg:light-dark(#fdf6e3,#002b36);--ink:light-dark(#073642,#eee8d5);--soft:light-dark(#50666d,#93a1a1);--line:light-dark(#d5cfba,#24515d);--panel:light-dark(#eee8d5,#073642);--band:light-dark(#eee8d5,#073642);--bandink:var(--ink);--act:light-dark(#1a6ea8,#4ba3e0);--actink:light-dark(#fffdf6,#00212b);--bad:light-dark(#b8231f,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -114,7 +113,7 @@ dialog::backdrop{background:#0009}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}.in .txt h3{font-size:21px;line-height:1.25;margin:4px 0}
 .in .txt ul,.in .txt ol{display:block;margin:4px 0;padding-left:1.5em;list-style:disc outside}.in .txt ol{list-style:decimal outside}
 .txt blockquote{margin:6px 0;padding:8px 14px;background:var(--panel);border-radius:6px;font-style:italic}
-.facts-in{display:grid;gap:20px}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pick button{padding:6px 12px;background:var(--c,var(--panel));color:var(--t,var(--ink));font-size:15px}
+.facts-in{display:grid;gap:20px}#tidy{margin-top:10px}.pick:empty{display:none}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pick button{padding:6px 12px;background:var(--c,var(--panel));color:var(--t,var(--ink));font-size:15px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:8px}.rel button{padding:0;font-size:22px}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#002b36}
 .gal div{flex:none;width:100%;scroll-snap-align:center;display:grid;place-items:center;min-height:200px;color:#fff}
@@ -176,6 +175,7 @@ const OWNER=['93094db8d91890cd2b69631fcffdfa38', '311b7d194e36669454b2733ee901b7
 const GRAPH='https://graph.microsoft.com/v1.0',SCOPES='openid profile offline_access Files.ReadWrite';
 // Lists kept for each idea: name in the code, label on screen and column in the workbook, example
 const FIELDS=[['fandom','Fandom','Original work, Greek myth'],['chars','Characters','Achilles, Patroclus'],['ships','Relationships','Achilles/Patroclus, Achilles & Chiron'],['tags','Additional Tags','ink, water, series']];
+const SAVED='Saved values'; // sheet that remembers every entry used, one column per field
 const WAS={'Additional Tags':'tags'}; // columns that had another name before
 const ICOL=['ID','Title','Description',...FIELDS.map(f=>f[1]),'Links','Images','Pinned','Created','Updated'],
   RCOL=['ID','From ID','From title','Relationship','To ID','To title'];
@@ -272,9 +272,21 @@ async function openBook(bytes){
   const sheet=async(name,cols)=>{const s=tags(wb,'sheet').find(x=>x.getAttribute('name').trim().toLowerCase()===name.toLowerCase());if(!s)throw{code:'shape',message:`The workbook has no sheet named "${name}". Rename it back and refresh.`};
     const id=[...s.attributes].find(a=>a.localName==='id').value,t=tags(rel,'Relationship').find(r=>r.getAttribute('Id')===id).getAttribute('Target'),p=t[0]==='/'?t.slice(1):'xl/'+t;return new Sheet(p,await txt(p),strs,cols)};
   const I=await sheet('Ideas',ICOL),R=await sheet('Relationships',RCOL);
+  // The saved entries have a sheet of their own, made the first time it is needed
+  let V,extra=null;
+  if(tags(wb,'sheet').some(x=>x.getAttribute('name').trim().toLowerCase()===SAVED.toLowerCase()))V=await sheet(SAVED,FIELDS.map(f=>f[1]));
+  else{const ct=await txt('[Content_Types].xml'),RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    let n=1;while(zip.file(`xl/worksheets/sheet${n}.xml`))n++;let k=1;while(tags(rel,'Relationship').some(r=>r.getAttribute('Id')==='rId'+k))k++;
+    const add=(to,ns,t,at)=>{const e=to.ownerDocument.createElementNS(ns,t);for(const[a,v]of Object.entries(at))a==='r:id'?e.setAttributeNS(RN,a,v):e.setAttribute(a,v);to.append(e)};
+    add(tags(wb,'sheets')[0],wb.documentElement.namespaceURI,'sheet',{name:SAVED,sheetId:Math.max(...tags(wb,'sheet').map(x=>+x.getAttribute('sheetId')))+1,'r:id':'rId'+k});
+    add(rel.documentElement,rel.documentElement.namespaceURI,'Relationship',{Id:'rId'+k,Type:RN+'/worksheet',Target:`worksheets/sheet${n}.xml`});
+    add(ct.documentElement,ct.documentElement.namespaceURI,'Override',{PartName:`/xl/worksheets/sheet${n}.xml`,ContentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'});
+    V=new Sheet(`xl/worksheets/sheet${n}.xml`,parse(`<worksheet xmlns="${NS}"><dimension ref="A1"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${FIELDS.length}" width="32" customWidth="1"/></cols><sheetData/></worksheet>`),strs,FIELDS.map(f=>f[1]));
+    const look=I.rows.get(1)&&I.cells(I.rows.get(1))[0]?.e.getAttribute('s');if(look)for(const c of V.cells(V.rows.get(1)))c.e.setAttribute('s',look);
+    extra={'xl/workbook.xml':wb,'xl/_rels/workbook.xml.rels':rel,'[Content_Types].xml':ct}}
   // Rows typed by hand in Excel may have no ID: give them a steady one
   for(const[s,p]of[[I,'row'],[R,'link']]){const rows=s.read(),ids=new Set;for(const x of rows){let id=x.ID.trim();if(!id||ids.has(id)){id=p+x._r;while(ids.has(id)||rows.some(y=>y!==x&&y.ID===id))id+='x';s.set(x._r,'ID',id)}ids.add(id)}}
-  return{I,R,async bytes(){zip.file(I.path,I.xml());zip.file(R.path,R.xml());return zip.generateAsync({type:'uint8array',compression:'DEFLATE'})}}
+  return{I,R,V,async bytes(){zip.file(V.path,V.xml());for(const p in extra)zip.file(p,new XMLSerializer().serializeToString(extra[p]));zip.file(I.path,I.xml());zip.file(R.path,R.xml());return zip.generateAsync({type:'uint8array',compression:'DEFLATE'})}}
 }
 const when=v=>/^\d{5}(\.\d+)?$/.test(v)?new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,16).replace('T',' '):v;
 function model(ir,rr){
@@ -283,6 +295,14 @@ function model(ir,rr){
   const rels=rr.map(x=>({id:x.ID,from:find(x['From ID'],x['From title'])?.id,kind:x.Relationship.trim()||'related to',to:find(x['To ID'],x['To title'])?.id})).filter(r=>r.from&&r.to);
   return{ideas,rels}
 }
+
+const savedIn=rows=>Object.fromEntries(FIELDS.map(([f,c])=>[f,list(rows.map(x=>x[c]).join('\n'),/\n/)]));
+const snap=b=>({...model(b.I.read(),b.R.read()),saved:savedIn(b.V.read())});
+// Add every entry the ideas use to its own field's saved list
+function bank(b){const rows=b.V.read(),ideas=model(b.I.read(),[]).ideas;
+  for(const[f,c]of FIELDS){const have=new Set(rows.filter(x=>x[c].trim()).map(x=>x[c].trim().toLowerCase())),full=new Set(rows.filter(x=>x[c].trim()).map(x=>x._r));let n=2;
+    for(const t of ideas.flatMap(i=>i[f])){if(have.has(t.toLowerCase()))continue;have.add(t.toLowerCase());while(full.has(n))n++;full.add(n);b.V.set(n,c,t)}}}
+const unsave=(b,f,t)=>{const c=FIELDS.find(x=>x[0]===f)[1];for(const x of b.V.read())if(x[c].trim().toLowerCase()===t.toLowerCase())b.V.set(x._r,c,'')};
 
 /* ---------- Microsoft sign-in: authorization code + PKCE ---------- */
 class NeedSignIn extends Error{}class Clash extends Error{}
@@ -341,14 +361,14 @@ async function load(){
   let m=await graph(at(BOOK));
   if(!m){await folders();try{await graph(at(BOOK)+':/content?@microsoft.graph.conflictBehavior=fail',{method:'PUT',headers:{'Content-Type':XLSX},body:unb64(STARTER)})}catch(e){if(!(e instanceof Clash))throw e}m=await graph(at(BOOK))}
   if(!m)throw Error('The workbook could not be created in OneDrive.');
-  book=await openBook(await fetchFile(m));meta=m;D=model(book.I.read(),book.R.read());readAt=Date.now();loaded=true;put('last',D)}
+  book=await openBook(await fetchFile(m));meta=m;D=snap(book);readAt=Date.now();loaded=true;put('last',D)}
 // A save changes only its own rows. OneDrive refuses it if the file moved on meanwhile; then the change is redone on the newer file.
 let line=Promise.resolve();
 const commit=op=>line=line.catch(()=>{}).then(async()=>{
   for(let go=0;;go++){
-    if(!book)await load();op(book);
+    if(!book)await load();bank(book);op(book);bank(book);
     try{const r=await graph(`/me/drive/items/${encodeURIComponent(meta.id)}/content`,{method:'PUT',headers:{'Content-Type':XLSX,'If-Match':meta.eTag},body:await book.bytes()});if(!r)throw new Clash('The workbook was moved or deleted.');
-      meta={...meta,...r};D=model(book.I.read(),book.R.read());readAt=Date.now();put('last',D);return}
+      meta={...meta,...r};D=snap(book);readAt=Date.now();put('last',D);return}
     catch(e){book=null;if(!(e instanceof Clash)||go>1)throw e}
   }});
 function putIdea(b,x,rels){
@@ -395,6 +415,8 @@ const remember=(k,v)=>store.set(k,v);
 const uses=f=>{const s=new Map;for(const i of[...D.ideas].sort((a,b)=>a.n-b.n))for(const t of i[f]||=[]){const k=t.toLowerCase();if(!s.has(k))s.set(k,{name:t,n:0,i:s.size});s.get(k).n++}return s};
 const tally=()=>Object.fromEntries(FIELDS.map(([f])=>[f,uses(f)]));
 let G=tally();
+// Everything a field can suggest: what its ideas use plus what it has saved
+const known=f=>{const m=new Map(G[f]);for(const t of D.saved?.[f]||[])if(!m.has(t.toLowerCase()))m.set(t.toLowerCase(),{name:t,n:0});return m};
 const part=p=>{const i=p.indexOf(':'),f=p.slice(0,i),k=p.slice(i+1);return{f,k,name:G[f]?.get(k)?.name||k,label:FIELDS.find(x=>x[0]===f)?.[1]}}; // a chosen filter, "field:value"
 const paint=t=>{const o=t&&G.tags.get(t.toLowerCase());const p=o?PAINT[o.i%PAINT.length]:null;return p?{'--c':p[0],'--t':p[1]}:{}};
 const links=id=>D.rels.filter(r=>r.from===id||r.to===id);
@@ -466,7 +488,8 @@ function openIdea(id){
 /* ---------- editor, with drafts kept in this browser until saved ---------- */
 let E=null,drafts={},saving=false,working=0;
 const N=$('f-desc'),blank=()=>N.classList.toggle('blank',!N.textContent&&!N.querySelector('li,h3,blockquote')&&N.childNodes.length<2);
-$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words'}),h('div',{class:'pick',id:'pick-'+f}))),h('p',{class:'hint'},'Separate entries with commas.'));
+$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words'}),h('div',{class:'pick',id:'pick-'+f}))),h('div',{},h('p',{class:'hint',id:'factsh'}),h('button',{type:'button',id:'tidy',on:{click:()=>{tidy=!tidy;drawPick()}}})));
+let tidy=false;
 const F={title:$('f-title'),desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
 const readForm=()=>{for(const k in F)E[k]=F[k].value};
 let dt;const touch=()=>{if(!E)return;readForm();E.dirty=true;clearTimeout(dt);const e=E;dt=setTimeout(()=>{drafts[e.key]=e;put('drafts',drafts)},300)};
@@ -476,7 +499,7 @@ function edit(i){
   E=drafts[key]||{key,id:i?.id||newId('i'),old:i?.pics||[],title:i?.title||'',desc:i?.desc||'',links:i?.links.join('\n')||'',pics:(i?.pics||[]).map(name=>({name})),rels:i?D.rels.filter(r=>r.from===i.id).map(r=>({...r})):[]};
   for(const[f]of FIELDS)E[f]??=i?(i[f]||[]).join(', '):picked.map(part).filter(p=>p.f===f).map(p=>p.name).join(', ');
   for(const k in F)F[k].value=E[k];$('edt').textContent=i||key!=='new'?'Edit idea':'New idea';$('ederr').hidden=true;$('pich').textContent='Large photos are shrunk to about 2000 pixels before they are saved.';
-  linkRow(false);drawPics();drawRels();drawPick();show($('ed'))
+  tidy=false;linkRow(false);drawPics();drawRels();drawPick();show($('ed'))
 }
 function drawPics(){$('pics').replaceChildren(...E.pics.map((p,n)=>{const im=h('img',{alt:'Picture '+(n+1)});(p.buf?Promise.resolve(p.url??=URL.createObjectURL(new Blob([p.buf],{type:p.type}))):pic(p.name)).then(u=>im.src=u,()=>{});
   return h('figure',{},im,h('button',{type:'button',class:'x','aria-label':'Remove picture '+(n+1),on:{click:()=>{E.pics.splice(n,1);touch();drawPics()}}},'×'),n?h('button',{type:'button',class:'c',on:{click:()=>{E.pics.unshift(...E.pics.splice(n,1));touch();drawPics()}}},'Make cover'):h('span',{class:'on'},'Cover'))}))}
@@ -487,7 +510,16 @@ function drawRels(){const others=D.ideas.filter(i=>i.id!==E.id).sort((a,b)=>a.ti
   $('kinds').replaceChildren(...[...new Set([...KINDS,...D.rels.map(r=>r.kind)])].map(k=>h('option',{value:k})));
   $('rels').replaceChildren(...E.rels.map((r,n)=>{const s=h('select',{'aria-label':'Related idea',on:{change:()=>{r.to=s.value;touch()}}},h('option',{value:''},'Choose an idea'),others.map(o=>h('option',{value:o.id},o.title)));s.value=r.to||'';const k=h('input',{list:'kinds',placeholder:'inspired by',maxlength:80,'aria-label':'How they connect',autocapitalize:'none',on:{input:()=>{r.kind=k.value;touch()}}});k.value=r.kind||'';
     return h('div',{class:'rel'},k,s,h('button',{type:'button','aria-label':'Remove connection',on:{click:()=>{E.rels.splice(n,1);touch();drawRels()}}},'×'))}))}
-function drawPick(){for(const[f]of FIELDS){const inp=F[f],have=list(inp.value,/[,;]/).map(t=>t.toLowerCase());$('pick-'+f).replaceChildren(...[...G[f]].filter(([k])=>!have.includes(k)).sort((a,b)=>b[1].n-a[1].n).slice(0,12).map(([k,t])=>h('button',{type:'button',css:f==='tags'?paint(t.name):{},on:{click:()=>{inp.value=[...list(inp.value,/[,;]/),t.name].join(', ');touch();drawPick()}}},t.name)))}}
+function drawPick(){let spare=0;
+  for(const[f,label]of FIELDS){const inp=F[f],all=known(f),bits=inp.value.split(/[,;]/),end=bits.at(-1).trim(),half=end&&!all.has(end.toLowerCase())?end.toLowerCase():''; // half: an entry still being typed
+    const have=list(inp.value,/[,;]/).map(t=>t.toLowerCase());
+    let o=[...all].sort((a,b)=>b[1].n-a[1].n||a[1].name.localeCompare(b[1].name));
+    if(tidy){o=o.filter(([,t])=>!t.n);spare+=o.length;
+      $('pick-'+f).replaceChildren(...o.map(([,t])=>h('button',{type:'button','aria-label':`Remove ${t.name} from saved ${label}`,on:{click:async e=>{const b=e.currentTarget;b.disabled=true;try{await commit(k=>unsave(k,f,t.name));drawPick()}catch(x){b.disabled=false;$('ederr').textContent=say(x);$('ederr').hidden=false;$('ed').scrollTop=0}}}},t.name+' ×')));continue}
+    o=o.filter(([k])=>!have.includes(k)&&(!half||k.includes(half)));const more=o.length-24;
+    $('pick-'+f).replaceChildren(...o.slice(0,24).map(([,t])=>h('button',{type:'button',css:f==='tags'?paint(t.name):{},on:{mousedown:e=>e.preventDefault(),click:()=>{inp.value=[...list((half?bits.slice(0,-1):bits).join(','),/,/),t.name].join(', ')+', ';touch();drawPick()}}},t.name)),...(more>0?[h('span',{class:'hint'},`${more} more. Type to find them.`)]:[]))}
+  $('factsh').textContent=!tidy?'Separate entries with commas. New ones are saved for next time, each in its own field.':spare?'Tap an entry to remove it from its saved list. Entries still used by an idea are not shown.':'Nothing to remove: every saved entry is still used by an idea.';
+  $('tidy').textContent=tidy?'Done':'Remove saved entries'}
 $('reladd').onclick=()=>{E.rels.push({id:newId('r'),kind:'',to:''});touch();drawRels();$('rels').lastChild.querySelector('input').focus()};
 for(const k in F)F[k].addEventListener('input',()=>{touch();if(FIELDS.some(f=>f[0]===k))drawPick()});
 // Notes toolbar
@@ -535,7 +567,7 @@ $('form').onsubmit=async ev=>{ev.preventDefault();if(saving||working||!E)return;
   try{const todo=e.pics.filter(p=>p.buf);let n=0;
     for(const p of todo){b.textContent=`Picture ${++n} of ${todo.length}`;await graph(at(PICS,p.name)+':/content',{method:'PUT',headers:{'Content-Type':p.type},body:p.buf});keep(p.name,p.buf,p.type);delete p.buf;delete p.url}
     b.textContent='Saving…';const now=stamp(),was=D.ideas.find(i=>i.id===e.id);
-    const x={id:e.id,title:e.title.trim()||plain(e.desc).trim().split('\n')[0].replace(/^• /,'').slice(0,60)||'Untitled',desc:e.desc.trim(),...Object.fromEntries(FIELDS.map(([f])=>[f,list(e[f],/[,;]/).map(t=>G[f].get(t.toLowerCase())?.name||t)])),links:list(e.links,/\s+/).map(l=>/^[a-z][a-z0-9+.-]*:/i.test(l)?l:'https://'+l),pics:e.pics.map(p=>p.name),pin:!!was?.pin,made:was?.made||now,upd:now};
+    const x={id:e.id,title:e.title.trim()||plain(e.desc).trim().split('\n')[0].replace(/^• /,'').slice(0,60)||'Untitled',desc:e.desc.trim(),...Object.fromEntries(FIELDS.map(([f])=>[f,list(e[f],/[,;]/).map(t=>known(f).get(t.toLowerCase())?.name||t)])),links:list(e.links,/\s+/).map(l=>/^[a-z][a-z0-9+.-]*:/i.test(l)?l:'https://'+l),pics:e.pics.map(p=>p.name),pin:!!was?.pin,made:was?.made||now,upd:now};
     await commit(bk=>putIdea(bk,x,rels.map(r=>({id:r.id,kind:r.kind.trim()||'related to',to:r.to}))));
     e.dirty=false;forget(e.key);$('ed').close();draw();status();
     dropPics(e.old.filter(n=>!x.pics.includes(n))).catch(()=>{})
