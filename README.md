@@ -1,6 +1,6 @@
 # Idea wall
 
-A phone-friendly place to keep art ideas, in a single file, `index.html`. Each idea can have formatted notes, tags, links, pictures and named relationships to other ideas, shown as a wall of cards or a map.
+A phone-friendly place to keep art ideas, in a single file, `index.html`. Each idea can have formatted notes, a fandom, characters, relationships, additional tags, links, pictures and named connections to other ideas, shown as a wall of cards or a map.
 
 Everything is saved in the owner's OneDrive, under `Code/Idea`:
 
