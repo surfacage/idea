@@ -38,7 +38,8 @@ a{color:var(--act);overflow-wrap:anywhere}
 .top .tabs button{flex:1;background:none;color:var(--ink)}.top .tabs button[aria-current]{background:var(--act);color:var(--actink)}
 .saved{padding:18px max(16px,4vw) 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:start}
 .saved h2{font-size:22px;margin-bottom:6px}.saved ul{list-style:none;margin:0;padding:0}.saved .lead{grid-column:1/-1;margin:0}
-.saved li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1.5px solid var(--line)}.saved li>span{flex:1;overflow-wrap:anywhere}.saved li small{display:block;font-size:14px;color:var(--soft)}
+.saved li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1.5px solid var(--line)}.saved li>span{flex:1;overflow-wrap:anywhere}.saved li>button{padding:8px 12px}.saved .uses{display:block;min-height:32px;padding:2px 0;background:none;font-size:14px;color:var(--act);text-decoration:underline}
+.ask{flex:1;padding:8px 0;display:grid;gap:10px}.ask p{overflow-wrap:anywhere}.ask .err:empty{display:none}.saved li small{display:block;font-size:14px;color:var(--soft)}
 #filt{flex:none;white-space:nowrap}
 #panel .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
 #panel label{display:block;font-weight:700;font-size:14px;margin-bottom:3px}
@@ -312,6 +313,11 @@ function bank(b){const rows=b.V.read(),ideas=model(b.I.read(),[]).ideas;
   for(const[f,c]of FIELDS){const have=new Set(rows.filter(x=>x[c].trim()).map(x=>x[c].trim().toLowerCase())),full=new Set(rows.filter(x=>x[c].trim()).map(x=>x._r));let n=2;
     for(const t of ideas.flatMap(i=>i[f])){if(have.has(t.toLowerCase()))continue;have.add(t.toLowerCase());while(full.has(n))n++;full.add(n);b.V.set(n,c,t)}}}
 const unsave=(b,f,t)=>{const c=FIELDS.find(x=>x[0]===f)[1];for(const x of b.V.read())if(x[c].trim().toLowerCase()===t.toLowerCase())b.V.set(x._r,c,'')};
+// Swap an entry for another in one field, or drop it (no new name), in every idea and in the saved list. "Updated" dates stay as they are
+const swapped=(l,from,to)=>{const o=[];for(const t of l){const n=t.toLowerCase()===from.toLowerCase()?to:t;if(n&&!o.some(x=>x.toLowerCase()===n.toLowerCase()))o.push(n)}return o};
+function swapAll(b,f,from,to){const c=FIELDS.find(x=>x[0]===f)[1];
+  for(const x of b.I.read()){const l=list(x[c],/[,;\n]/);if(l.some(t=>t.toLowerCase()===from.toLowerCase()))b.I.set(x._r,c,swapped(l,from,to).join(', '))}
+  unsave(b,f,from);if(!to)return;const rows=b.V.read();if(rows.some(x=>x[c].trim().toLowerCase()===to.toLowerCase()))return;let n=2;while(rows.some(x=>x._r===n&&x[c].trim()))n++;b.V.set(n,c,to)}
 
 /* ---------- Microsoft sign-in: authorization code + PKCE ---------- */
 class NeedSignIn extends Error{}class Clash extends Error{}
@@ -455,13 +461,30 @@ function draw(){
   if(view==='map')return drawMap(L);
   cols=colsNow();const c=Array.from({length:cols},()=>h('div',{class:'col'}));L.forEach((i,n)=>c[n%cols].append(card(i)));m.replaceChildren(h('div',{class:'wall'},c))
 }
-// Every saved entry, field by field. One in use opens its ideas; an unused one can be removed
-function drawTags(){const more=(b,t)=>{b.disabled=true;b.textContent=t};
-  $('main').replaceChildren(h('div',{class:'saved'},h('p',{class:'hint lead'},'These are the entries suggested as you type. To remove one that is in use, take it out of its ideas first.'),
-    ...FIELDS.map(([f,label])=>{const o=[...known(f)].sort((a,b)=>a[1].name.localeCompare(b[1].name));
-      return h('section',{'aria-label':label},h('h2',{},label),o.length?h('ul',{},o.map(([k,t])=>h('li',{},h('span',{},t.name,h('small',{},t.n?`${t.n} ${t.n===1?'idea':'ideas'}`:'Not used')),
-        t.n?h('button',{type:'button','aria-label':`Show ideas with ${label} ${t.name}`,on:{click:()=>{picked=[f+':'+k];$('q').value='';go('wall')}}},'Show ideas')
-          :h('button',{type:'button',class:'bad','aria-label':`Remove ${t.name} from ${label}`,on:{click:async e=>{more(e.currentTarget,'Removing…');try{await commit(b=>unsave(b,f,t.name));tell('')}catch(x){tell(say(x));scrollTo(0,0)}draw()}}},'Remove')))):h('p',{class:'hint'},'Nothing saved yet.'))})))}
+// Every saved entry, field by field, with its ideas a tap away
+async function change(f,t,to,btn,word){btn.disabled=true;btn.textContent=word;
+  try{await commit(b=>to||t.n?swapAll(b,f,t.name,to):unsave(b,f,t.name));tell('');
+    const was=f+':'+t.name.toLowerCase();picked=[...new Set(picked.flatMap(p=>p!==was?[p]:to?[f+':'+to.toLowerCase()]:[]))];
+    for(const k in drafts)if(drafts[k][f]&&(to||t.n))drafts[k][f]=swapped(list(drafts[k][f],/[,;]/),t.name,to).join(', ');put('drafts',drafts)}
+  catch(x){tell(say(x));scrollTo(0,0)}draw()}
+function entry(f,label,k,t){
+  const li=h('li'),ideas=t.n===1?'1 idea':`${t.n} ideas`;
+  const rest=focus=>{const ren=h('button',{type:'button','aria-label':`Rename ${t.name} in ${label}`,on:{click:rename}},'Rename');
+    li.replaceChildren(h('span',{},t.name,t.n?h('button',{type:'button',class:'uses','aria-label':`Show ${ideas} with ${label} ${t.name}`,on:{click:()=>{picked=[f+':'+k];$('q').value='';go('wall')}}},`Show ${ideas}`):h('small',{},'Not used')),ren,
+      h('button',{type:'button',class:'bad','aria-label':`Remove ${t.name} from ${label}`,on:{click:e=>t.n?warn():change(f,t,'',e.currentTarget,'Removing…')}},'Remove'));if(focus)ren.focus()};
+  const warn=()=>{const on=D.ideas.filter(i=>i[f]?.some(x=>x.toLowerCase()===k)).map(i=>`"${i.title}"`),keep=h('button',{type:'button',on:{click:()=>rest(true)}},'Keep it');
+    li.replaceChildren(h('div',{class:'ask',role:'alert'},h('p',{},h('b',{},`"${t.name}" is used by ${ideas}: `),on.slice(0,3).join(', ')+(on.length>3?` and ${on.length-3} more`:'')+'. Removing it also takes it out of '+(t.n===1?'that idea':'those ideas')+'. The '+(t.n===1?'idea itself stays.':'ideas themselves stay.')),
+      h('div',{class:'row'},keep,h('button',{type:'button',class:'bad',on:{click:e=>change(f,t,'',e.currentTarget,'Removing…')}},`Remove from ${ideas}`))));keep.focus()};
+  const rename=()=>{let merge='';const inp=h('input',{maxlength:200,'aria-label':`New name for ${t.name}`,autocomplete:'off',autocapitalize:'none',value:t.name}),er=h('p',{class:'err',role:'alert'}),ok=h('button',{class:'go'},'Save');
+    li.replaceChildren(h('form',{class:'ask',on:{submit:e=>{e.preventDefault();const to=inp.value.trim().replace(/\s+/g,' ');
+        if(!to)return er.textContent='Type a name.';if(/[,;]/.test(to))return er.textContent='A name cannot contain commas or semicolons, because they separate entries.';if(to===t.name)return rest(true);
+        const twin=to.toLowerCase()!==k&&known(f).get(to.toLowerCase());if(twin&&merge!==to.toLowerCase()){merge=to.toLowerCase();ok.textContent='Merge';return er.textContent=`"${twin.name}" already exists in ${label}. Merging replaces "${t.name}" with it in this field.`}
+        change(f,t,twin?twin.name:to,ok,'Saving…')},keydown:e=>{if(e.key==='Escape')rest(true)}}},inp,er,h('div',{class:'row'},ok,h('button',{type:'button',on:{click:()=>rest(true)}},'Cancel')),t.n&&h('p',{class:'hint'},`Also changes it in ${ideas}.`)));
+    inp.oninput=()=>{merge='';ok.textContent='Save';er.textContent=''};inp.focus();inp.select()};
+  rest();return li}
+function drawTags(){
+  $('main').replaceChildren(h('div',{class:'saved'},h('p',{class:'hint lead'},'These are the entries suggested as you type, each in its own field.'),
+    ...FIELDS.map(([f,label])=>{const o=[...known(f)].sort((a,b)=>a[1].name.localeCompare(b[1].name));return h('section',{'aria-label':label},h('h2',{},label),o.length?h('ul',{},o.map(([k,t])=>entry(f,label,k,t))):h('p',{class:'hint'},'Nothing saved yet.'))})))}
 const sv=(t,p={},...k)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const a in p)e.setAttribute(a,p[a]);e.append(...k);return e};
 function drawMap(L){
   const ix=new Map(L.map((i,n)=>[i.id,n])),E=D.rels.filter(r=>ix.has(r.from)&&ix.has(r.to)&&r.from!==r.to),n=L.length;
@@ -624,7 +647,7 @@ $('sort').onchange=e=>{const az=e.target.value==='az';if(az!==(sort==='az'))dir=
 $('dir').onchange=e=>{dir=e.target.value;remember('dir',dir);draw()};
 const go=v=>{view=v;remember('view',view);draw();scrollTo(0,0)};$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v)go(v)};
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth===rw)return;rw=innerWidth;if(view==='map'||colsNow()!==cols)draw()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth.acc&&loaded&&!$('ed').open&&!$('see').open&&Date.now()-readAt>3e5)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth.acc&&loaded&&!$('ed').open&&!$('see').open&&!document.querySelector('.ask')&&Date.now()-readAt>3e5)refresh()});
 (async()=>{
   try{await auth.finish()}catch(e){gate=say(e)}
   if(auth.acc&&!await isOwner(auth.acc))store.del('auth');
