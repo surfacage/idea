@@ -113,6 +113,7 @@ dialog::backdrop{background:#0009}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}.in .txt h3{font-size:21px;line-height:1.25;margin:4px 0}
 .in .txt ul,.in .txt ol{display:block;margin:4px 0;padding-left:1.5em;list-style:disc outside}.in .txt ol{list-style:decimal outside}
 .txt blockquote{margin:6px 0;padding:8px 14px;background:var(--panel);border-radius:6px;font-style:italic}
+.in label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}.chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--act)}
 .ac{position:relative}.ac ul{position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);border:1.5px solid var(--act);border-radius:8px;box-shadow:0 6px 20px #0003}
 .ac li{min-height:44px;padding:10px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}.ac li[aria-selected=true]{background:var(--act);color:var(--actink)}@media(hover:hover){.ac li:not([aria-selected=true]):hover{background:var(--panel)}}
 .facts-in{display:grid;gap:20px}#tidy{margin-top:10px}.pick:empty{display:none}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pick button{padding:6px 12px;background:var(--c,var(--panel));color:var(--t,var(--ink));font-size:15px}
@@ -142,7 +143,7 @@ dialog::backdrop{background:#0009}
       <button type="button" data-c="insertUnorderedList">• List</button><button type="button" data-c="insertOrderedList">1. List</button><button type="button" data-f="blockquote">Quote</button><button type="button" id="lnk" aria-expanded="false">Link</button></div>
       <div class="lk" id="lk" hidden><input id="lkurl" inputmode="url" placeholder="Paste or type a link" aria-label="Link address" autocapitalize="none" autocomplete="off" spellcheck="false"><button type="button" class="go" id="lkgo">Add</button></div>
       <div id="f-desc" class="txt" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="notel" data-p="What is it, and why does it stick with you?"></div></div></div>
-    <div id="facts" class="facts-in"></div>
+    <div id="facts" class="facts-in"><label class="chk"><input type="checkbox" id="f-general">General</label></div>
     <div><span class="l">Connected ideas</span><div id="rels"></div><button type="button" id="reladd">Add connection</button><p class="hint" id="relh" hidden>Save a second idea first, then you can connect them.</p><datalist id="kinds"></datalist></div>
     <div><label for="f-links">Links</label><textarea id="f-links" rows="3" maxlength="8000" placeholder="One link per line" autocapitalize="none" spellcheck="false"></textarea></div>
   </div></form></dialog>
@@ -501,7 +502,7 @@ function edit(i){
   E=drafts[key]||{key,id:i?.id||newId('i'),old:i?.pics||[],title:i?.title||'',desc:i?.desc||'',links:i?.links.join('\n')||'',pics:(i?.pics||[]).map(name=>({name})),rels:i?D.rels.filter(r=>r.from===i.id).map(r=>({...r})):[]};
   for(const[f]of FIELDS)E[f]??=i?(i[f]||[]).join(', '):picked.map(part).filter(p=>p.f===f).map(p=>p.name).join(', ');
   for(const k in F)F[k].value=E[k];$('edt').textContent=i||key!=='new'?'Edit idea':'New idea';$('ederr').hidden=true;$('pich').textContent='Large photos are shrunk to about 2000 pixels before they are saved.';
-  tidy=false;linkRow(false);drawPics();drawRels();drawPick();show($('ed'))
+  tidy=false;allLit();linkRow(false);drawPics();drawRels();drawPick();show($('ed'))
 }
 function drawPics(){$('pics').replaceChildren(...E.pics.map((p,n)=>{const im=h('img',{alt:'Picture '+(n+1)});(p.buf?Promise.resolve(p.url??=URL.createObjectURL(new Blob([p.buf],{type:p.type}))):pic(p.name)).then(u=>im.src=u,()=>{});
   return h('figure',{},im,h('button',{type:'button',class:'x','aria-label':'Remove picture '+(n+1),on:{click:()=>{E.pics.splice(n,1);touch();drawPics()}}},'×'),n?h('button',{type:'button',class:'c',on:{click:()=>{E.pics.unshift(...E.pics.splice(n,1));touch();drawPics()}}},'Make cover'):h('span',{class:'on'},'Cover'))}))}
@@ -519,11 +520,15 @@ function drawPick(){let spare=0;
     $('pick-'+f).replaceChildren()}
   $('factsh').textContent=!tidy?'Separate entries with commas. Type 3 letters to see ones you have used before.':spare?'Tap an entry to remove it from its saved list. Entries still used by an idea are not shown.':'Nothing to remove: every saved entry is still used by an idea.';
   $('tidy').textContent=tidy?'Done':'Remove saved entries'}
+// The General box puts "General" in every list field, beside anything already there; it is ticked whenever all of them have it
+const ALL='General',isAll=t=>t.toLowerCase()===ALL.toLowerCase();
+const allLit=()=>{$('f-general').checked=FIELDS.every(([f])=>list(F[f].value,/[,;]/).some(isAll))};
+$('f-general').onchange=e=>{const on=e.target.checked;for(const[f]of FIELDS){const l=list(F[f].value,/[,;]/).filter(t=>!isAll(t));if(on)l.push(ALL);F[f].value=l.join(', ');acOff(f)}touch()};
 // Type-ahead: after 3 letters, offer this field's saved entries for the entry the cursor is in
 let acAt=-1;
 const acOff=f=>{const u=$('ac-'+f);u.hidden=true;u.replaceChildren();acAt=-1;F[f].setAttribute('aria-expanded','false');F[f].removeAttribute('aria-activedescendant')};
 const spotIn=inp=>{const v=inp.value,c=inp.selectionStart??v.length,a=Math.max(v.lastIndexOf(',',c-1),v.lastIndexOf(';',c-1))+1,z=v.slice(c).search(/[,;]/);return{v,a,z:z<0?v.length:c+z}};
-function acPick(f,name){const inp=F[f],{v,a,z}=spotIn(inp),front=v.slice(0,a)+(a?' ':'')+name,rest=v.slice(z);inp.value=front+(rest||', ');const c=front.length+(rest?0:2);inp.setSelectionRange(c,c);acOff(f);touch()}
+function acPick(f,name){const inp=F[f],{v,a,z}=spotIn(inp),front=v.slice(0,a)+(a?' ':'')+name,rest=v.slice(z);inp.value=front+(rest||', ');const c=front.length+(rest?0:2);inp.setSelectionRange(c,c);acOff(f);touch();allLit()}
 function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(tidy||q.length<3)return;
   const have=list(v.slice(0,a)+','+v.slice(z),/[,;]/).map(t=>t.toLowerCase());
   const o=[...known(f)].filter(([k])=>k.includes(q)&&k!==q&&!have.includes(k)).sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,6);if(!o.length)return;
@@ -537,7 +542,7 @@ for(const[f]of FIELDS){const inp=F[f],u=$('ac-'+f);
     else if((e.key==='Enter'||e.key==='Tab')&&acAt>=0){e.preventDefault();o[acAt].click()}
     else if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();acOff(f)}})}
 $('reladd').onclick=()=>{E.rels.push({id:newId('r'),kind:'',to:''});touch();drawRels();$('rels').lastChild.querySelector('input').focus()};
-for(const k in F)F[k].addEventListener('input',()=>{touch();if(FIELDS.some(f=>f[0]===k))suggest(k)});
+for(const k in F)F[k].addEventListener('input',()=>{touch();if(FIELDS.some(f=>f[0]===k)){suggest(k);allLit()}});
 // Notes toolbar
 const cmd=(c,v)=>{N.focus();document.execCommand('styleWithCSS',false,false);document.execCommand('defaultParagraphSeparator',false,'div');document.execCommand(c,false,v)};
 const inN=()=>{const q=getSelection();return q.rangeCount&&N.contains(q.anchorNode)?q.getRangeAt(0):null};
