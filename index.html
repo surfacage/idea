@@ -145,6 +145,8 @@ dialog::backdrop{background:#0009}
 #selrow{min-height:55px}#selrow .hint{margin:0}
 #selbox{position:absolute;outline:1.5px dashed #073642;box-shadow:0 0 0 1.5px #ffffffb0;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
 #selbox i{position:absolute;width:32px;height:32px;margin:-16px;touch-action:none}#selbox i::after{content:'';position:absolute;inset:10px;background:#fff;border:1.5px solid #1a6ea8;border-radius:3px}
+#selbox [data-h=rot]{left:50%;top:-34px;cursor:grab}#selbox [data-h=rot]::after{border-radius:50%;inset:8px;background:#1a6ea8;border-color:#fff}#selbox [data-h=rot]::before{content:'';position:absolute;left:15px;top:24px;height:26px;border-left:1.5px solid #1a6ea8}
+#selbox.low [data-h=rot]{top:calc(100% + 34px)}#selbox.low [data-h=rot]::before{top:-18px}#selbox.inn [data-h=rot]{top:40px}#selbox.inn [data-h=rot]::before{top:-18px}
 #selbox [data-h^=n]{top:0}#selbox [data-h^=s]{top:100%}#selbox [data-h$=w]{left:0}#selbox [data-h$=e]{left:100%}#selbox [data-h=n],#selbox [data-h=s]{left:50%;cursor:ns-resize}#selbox [data-h=e],#selbox [data-h=w]{top:50%;cursor:ew-resize}
 #selbox [data-h=nw],#selbox [data-h=se]{cursor:nwse-resize}#selbox [data-h=ne],#selbox [data-h=sw]{cursor:nesw-resize}
 #inks{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}
@@ -185,10 +187,10 @@ dialog::backdrop{background:#0009}
 <dialog id="dr" aria-label="Drawing">
   <div class="bar" id="drbar"><button type="button" id="drx">Cancel</button><span id="felt" class="hint" role="status"></span><button type="button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg></button><button type="button" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h4"/></svg></button><button type="button" id="lb" aria-expanded="false" aria-controls="lp">Layers</button><button type="button" class="go" id="drok">Done</button></div>
   <div class="bar" id="drask" role="alert" hidden><b>Discard this drawing?</b><button type="button" class="bad" id="dryes">Discard</button><button type="button" id="drno">Keep drawing</button></div>
-  <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><svg id="loop" hidden preserveAspectRatio="none" aria-hidden="true"><polygon/></svg><div id="selbox" hidden><i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i></div></div><i id="ring" hidden></i>
+  <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><svg id="loop" hidden preserveAspectRatio="none" aria-hidden="true"><polygon/></svg><div id="selbox" hidden><i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i><i data-h="rot" title="Turn. Hold Shift for steps of 15 degrees"></i></div></div><i id="ring" hidden></i>
     <section id="lp" aria-label="Layers" hidden><ul id="ll"></ul><button type="button" id="ladd">Add layer</button><p class="hint" id="lh" role="status"></p></section></div>
   <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="line" title="Straight line (L). Hold Shift for level, upright or diagonal" aria-pressed="false">Line</button><button type="button" id="fill" title="Fill an area (F)" aria-pressed="false">Fill</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><button type="button" id="select" title="Select, move and resize (S)" aria-pressed="false">Select</button><button type="button" id="lasso" title="Lasso: select by drawing around something (O)" aria-pressed="false">Lasso</button></div>
-    <div class="row" id="selrow" hidden><span class="hint" id="selh" role="status"></span><button type="button" class="bad" id="selx">Delete</button></div>
+    <div class="row" id="selrow" hidden><span class="hint" id="selh" role="status"></span><button type="button" id="turn" title="Turn a quarter clockwise (R)">Turn 90°</button><button type="button" class="bad" id="selx">Delete</button></div>
     <div class="row slides" id="slides"><div id="tips" role="group" aria-label="Brush tip"><button type="button" data-t="round" title="Round tip" aria-label="Round tip"><i></i></button><button type="button" data-t="square" title="Square tip" aria-label="Square tip"><i></i></button><button type="button" data-t="flat" title="Rectangular tip" aria-label="Rectangular tip"><i></i></button></div><label title="[ smaller, ] bigger">Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
     <div class="row"><div id="inks" role="group" aria-label="Colours"></div><button type="button" id="flip" title="Flip horizontally (H)">Flip</button><button type="button" id="wipe" title="Clear this layer">Clear</button></div></div></dialog>
 <dialog id="who" aria-label="Account"></dialog>
@@ -667,7 +669,7 @@ const tail=(g,l)=>{const p=l.p,n=p.length;if(n>5&&l.t)smear(g,l,(p[n-6]+p[n-3])/
 function flat(){cancelAnimationFrame(due);due=0;if(!K)return;const live=now?.l;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
   for(const l of L){if(!l.on)continue;const mine=l.id===act;
     if(mine&&live?.e){mx.globalCompositeOperation='copy';mx.globalAlpha=1;mx.drawImage(l.cv,0,0);mx.globalCompositeOperation='destination-out';mx.globalAlpha=live.a;mx.drawImage(wet,0,0);cx.drawImage(mix,0,0);continue}
-    cx.drawImage(l.cv,0,0);if(mine&&live){cx.globalAlpha=live.a;cx.drawImage(wet,0,0);cx.globalAlpha=1}if(mine&&sel?.piece)cx.drawImage(sel.piece,...sel.box)}}
+    cx.drawImage(l.cv,0,0);if(mine&&live){cx.globalAlpha=live.a;cx.drawImage(wet,0,0);cx.globalAlpha=1}if(mine&&sel?.piece)place(cx,sel.piece,sel.box,sel.rot)}}
 const soon=()=>{due||=requestAnimationFrame(flat)},clean=()=>wx.clearRect(0,0,wet.width,wet.height);
 // Fill: spread from a point over touching pixels of nearly the same colour in the whole picture, then paint that shape on one layer, plus one pixel to close the soft edge of the lines around it
 function pour(l,t){flat();const W=cv.width,H=cv.height,d=cx.getImageData(0,0,W,H).data,[X,Y]=l.at,s=(Y*W+X)*4,R=d[s],G=d[s+1],B=d[s+2],m=new Uint8Array(W*H),q=new Int32Array(W*H),T=60;let n=0;
@@ -691,12 +693,15 @@ function lifted(im,w,h){const c=page();c.width=w;c.height=h;const g=c.getContext
   for(let k=0;k<2;k++){const m=near.slice();for(let i=0;i<m.length;i++)if(near[i]){const q=i%w;if(q)m[i-1]||=2;if(q<w-1)m[i+1]||=2;if(i>=w)m[i-w]||=2;if(i<w*(h-1))m[i+w]||=2}near=m}
   for(let i=0;i<near.length;i++)if(near[i]){const j=i*4,a=near[i]===1?0:255-Math.min(d[j],d[j+1],d[j+2]);d[j+3]=a;if(a)for(let n=0;n<3;n++)d[j+n]=Math.max(0,Math.round((d[j+n]-255+a)*255/a))}
   g.putImageData(o,0,0);return c}
+// Draw a cut-out piece in its box, turned about the middle
+const place=(g,c,b,a)=>{if(!a)return g.drawImage(c,...b);const[x,y,w,h]=b;g.save();g.translate(x+w/2,y+h/2);g.rotate(a);g.drawImage(c,-w/2,-h/2,w,h);g.restore()};
+const spun=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 // Every change is a step, and the picture is always the result of the steps in order. That is what makes undo exact
 function apply(l){const t=layer(l.y??1);
   if(l.add)L.splice(l.i,0,newLayer(l.add));else if(l.del)L=L.filter(x=>x.id!==l.del);else if(l.eye)layer(l.eye).on^=1;
   else if(l.ord){const i=L.findIndex(x=>x.id===l.ord),j=i+l.by;[L[i],L[j]]=[L[j],L[i]]}
   else if(l.flip)mirror();else if(!t)return;else if(l.wipe)t.g.clearRect(0,0,cv.width,cv.height);else if(l.at)pour(l,t);
-  else if(l.cut){const c=pluck(t,l.cut,l.path);if(l.to)t.g.drawImage(c,...l.to)}else lay(l,t)}
+  else if(l.cut){const c=pluck(t,l.cut,l.path);if(l.to)place(t.g,c,l.to,l.rot)}else lay(l,t)}
 // A copy of the layers now and then, so undo doesn't have to start from the first line
 const unmark=()=>{for(const m of mark?.L||[])m.cv.width=0;mark=null};
 const snapshot=n=>{unmark();mark={n,L:L.map(l=>{const c=page();c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(l.cv,0,0);return{id:l.id,on:l.on,cv:c}})}};
@@ -708,7 +713,7 @@ function redraw(){const N=K.lines.length;let i=0;clean();
   for(;i<N;i++){if(!mark&&N>40&&i===N-20)snapshot(i);apply(K.lines[i])}
   if(!layer(act))act=L.at(-1).id;flat();kit()}
 const picking=()=>held==='select'||held==='lasso';
-function kit(){$('undo').disabled=!K.lines.length&&!sel?.piece;$('redo').disabled=!K.redo.length;for(const m of TOOLS)$(m).setAttribute('aria-pressed',held===m);const S=picking();panel();$('slides').hidden=S;$('selrow').hidden=!S;$('selx').hidden=!sel;$('selh').textContent=sel?'Drag to move it. Pull a corner to resize, or a side to stretch.':held==='lasso'?'Draw around part of this layer.':'Drag a box around part of this layer.';cv.style.cursor=S?'crosshair':'';$('nib').disabled=held==='fill';for(const b of $('tips').children){b.disabled=held==='fill';b.setAttribute('aria-pressed',tool().t===b.dataset.t)}
+function kit(){$('undo').disabled=!K.lines.length&&!sel?.piece;$('redo').disabled=!K.redo.length;for(const m of TOOLS)$(m).setAttribute('aria-pressed',held===m);const S=picking();panel();$('slides').hidden=S;$('selrow').hidden=!S;$('selx').hidden=$('turn').hidden=!sel;$('selh').textContent=sel?'Drag to move. Pull a handle to resize or turn.':held==='lasso'?'Draw around part of this layer.':'Drag a box around part of this layer.';cv.style.cursor=S?'crosshair':'';$('nib').disabled=held==='fill';for(const b of $('tips').children){b.disabled=held==='fill';b.setAttribute('aria-pressed',tool().t===b.dataset.t)}
   const t=tool();$('nib').value=t.s;$('nibv').textContent=t.s;$('opa').value=t.o;$('opav').textContent=t.o+'%';ring();
   for(const b of $('inks').querySelectorAll('button'))b.setAttribute('aria-pressed',held!=='rub'&&!S&&b.dataset.k===ink)}
 const fit=()=>{const st=$('stage'),k=Math.min((st.clientWidth-16)/cv.width,(st.clientHeight-16)/cv.height);$('pg').style.width=cv.width*k+'px';$('pg').style.height=cv.height*k+'px'};
@@ -724,22 +729,28 @@ const force=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:null):e.pointerTyp
 // Selection: sel.src is what was boxed, sel.box where it is now, sel.piece the cut-out once it has been moved. It joins the history when settled
 let sel=null;
 const spread=(b,[x,y,w,h])=>{b.style.left=x/cv.width*100+'%';b.style.top=y/cv.height*100+'%';b.style.width=w/cv.width*100+'%';b.style.height=h/cv.height*100+'%'};
-function frame(){const b=$('selbox'),o=$('loop'),path=now?.path||sel?.path;b.hidden=!sel;if(sel)spread(b,sel.box);o.toggleAttribute('hidden',!path);
+function frame(){const b=$('selbox'),o=$('loop'),path=now?.path||sel?.path;b.hidden=!sel;if(sel){spread(b,sel.box);b.style.transform=o.style.transform=`rotate(${sel.rot||0}rad)`;if(now?.h!=='rot'){ // keep the round handle on the page: above, else below, else inside
+    const[x,y,w,h]=sel.box,k=cv.width/(cv.clientWidth||1),on=e=>{const[a,c]=spun(0,e*(h/2+42*k),sel.rot||0),X=x+w/2+a,Y=y+h/2+c;return X>0&&Y>0&&X<cv.width&&Y<cv.height},low=!on(-1)&&on(1);b.classList.toggle('low',low);b.classList.toggle('inn',!low&&!on(-1))}}else o.style.transform='';o.toggleAttribute('hidden',!path);
   if(path){const all=[0,0,cv.width,cv.height];spread(o,now?.path?all:sel.box);o.setAttribute('viewBox',(now?.path?all:sel.src).join(' '));o.firstChild.setAttribute('points',path.join(' '))}}
-function settle(){if(!sel)return;const{src,box,piece,path}=sel,t=layer(act);sel=null;frame();if(!piece)return kit();t.g.drawImage(piece,...box);log({y:act,cut:src,path,to:box})}
+function settle(){if(!sel)return;const{src,box,piece,path,rot}=sel,t=layer(act);sel=null;frame();if(!piece)return kit();place(t.g,piece,box,rot);log({y:act,cut:src,path,to:box,rot})}
 function drop(){if(!sel)return;const was=sel.piece;sel=null;frame();if(was)redraw();else kit()}
 function snip(){if(!sel||now)return;const{src,piece,path}=sel;sel=null;frame();if(!piece)pluck(layer(act),src,path);log({y:act,cut:src,path})}
 const use=m=>{if(now)return;settle();held=m;kit()};
 const flip=()=>{if(now)return;settle();if(K.base||K.lines.length)step({flip:true})};
+const turnTo=a=>{a=Math.atan2(Math.sin(a),Math.cos(a));sel.piece||=pluck(layer(act),sel.src,sel.path);sel.rot=Math.abs(a)<.002?0:Math.round(a*1e4)/1e4;frame();soon()};
+const turn=()=>{if(sel&&!now){turnTo((sel.rot||0)+Math.PI/2);flat();kit()}};
 const inPage=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
 const boxed=([a,b],[x,y])=>{const c=(v,m)=>Math.max(0,Math.min(m,Math.round(v))),l=c(Math.min(a,x),cv.width),t=c(Math.min(b,y),cv.height);return[l,t,c(Math.max(a,x),cv.width)-l,c(Math.max(b,y),cv.height)-t]};
 {const b=$('selbox');
- b.addEventListener('pointerdown',e=>{if(!sel||now||e.button||(e.pointerType==='touch'&&penSeen))return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}now={id:e.pointerId,h:e.target.dataset.h||'',at:inPage(e),from:[...sel.box]}});
- b.addEventListener('pointermove',e=>{if(!now?.from||now.id!==e.pointerId)return;const[px,py]=inPage(e),dx=px-now.at[0],dy=py-now.at[1],[X,Y,W,H]=now.from,g=now.h;if(!sel.piece&&Math.hypot(dx,dy)<3)return;
+ b.addEventListener('pointerdown',e=>{if(!sel||now||e.button||(e.pointerType==='touch'&&penSeen))return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}now={id:e.pointerId,h:e.target.dataset.h||'',at:inPage(e),from:[...sel.box],rot:sel.rot||0}});
+ b.addEventListener('pointermove',e=>{if(!now?.from||now.id!==e.pointerId)return;const[px,py]=inPage(e),[X,Y,W,H]=now.from,g=now.h,mx=X+W/2,my=Y+H/2;let dx=px-now.at[0],dy=py-now.at[1];if(!sel.piece&&Math.hypot(dx,dy)<3)return;
+  if(g==='rot'){let a=now.rot+Math.atan2(py-my,px-mx)-Math.atan2(now.at[1]-my,now.at[0]-mx);if(e.shiftKey)a=Math.round(a/(Math.PI/12))*Math.PI/12;turnTo(a);return}
+  if(g)[dx,dy]=spun(dx,dy,-now.rot); // sizes follow the turned sides
   let x=X,y=Y,w=W,h=H;if(!g){x+=dx;y+=dy}else{w=Math.max(8,g.includes('e')?W+dx:g.includes('w')?W-dx:W);h=Math.max(8,g.includes('s')?H+dy:g.includes('n')?H-dy:H);
    if(g.length===2){const k=Math.max(w/W,h/H,8/Math.min(W,H));w=W*k;h=H*k} // corners keep the shape, sides stretch it
    if(g.includes('w'))x=X+W-w;if(g.includes('n'))y=Y+H-h}
-  sel.piece||=pluck(layer(act),sel.src,sel.path);sel.box=[x,y,w,h].map(Math.round);frame();soon()});
+  sel.piece||=pluck(layer(act),sel.src,sel.path);if(g&&now.rot){const[a,b]=spun(x+w/2-mx,y+h/2-my,now.rot);x=mx+a-w/2;y=my+b-h/2} // the far corner or side stays put
+  sel.box=[x,y,w,h].map(Math.round);frame();soon()});
  const up=e=>{if(now?.from&&now.id===e.pointerId){now=null;kit()}};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 const spotOn=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width,f=force(e);
   if(f!=null){now.f=now.f==null?f:now.f*.4+f*.6;now.lo=Math.min(now.lo??1,f);now.hi=Math.max(now.hi??0,f)}
@@ -760,7 +771,7 @@ cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 $('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;use(/rub|select|lasso/.test(held)?'pen':held)}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;use(/rub|select|lasso/.test(held)?'pen':held)}}}));
 for(const m of TOOLS)$(m).onclick=()=>use(m);
-$('flip').onclick=flip;$('tips').onclick=e=>{const b=e.target.closest('button');if(b&&!now){tool().t=b.dataset.t;remember('brush',JSON.stringify(brush));kit()}};$('selx').onclick=snip;
+$('flip').onclick=flip;$('tips').onclick=e=>{const b=e.target.closest('button');if(b&&!now){tool().t=b.dataset.t;remember('brush',JSON.stringify(brush));kit()}};$('selx').onclick=snip;$('turn').onclick=turn;
 const undo=()=>{if(now)return;if(sel){const was=sel.piece;drop();if(was)return}if(!K.lines.length)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(now)return;settle();if(!K.redo.length)return;const l=K.redo.pop(),rest=K.redo;apply(l);if(l.add)act=l.add;if(!layer(act))act=L.at(-1).id;log(l);K.redo=rest;kit()};
 $('undo').onclick=undo;$('redo').onclick=redo;$('wipe').onclick=()=>{if(now)return;settle();const z=K.lines.at(-1);if((K.base||K.lines.length)&&!(z?.wipe&&z.y===act))step({y:act,wipe:true})};
 // Layers panel, top layer first
@@ -775,12 +786,13 @@ function panel(open){const p=$('lp');if(open!==undefined){p.hidden=!open;$('lb')
 const tuck=()=>{if(innerWidth<700)panel(false)}; // on a phone the panel covers the page
 $('lb').onclick=()=>panel($('lp').hidden);
 $('ladd').onclick=()=>{if(now||L.length>=MOST)return;settle();const id=1+Math.max(1,...K.lines.map(l=>l.add||0)),i=L.findIndex(l=>l.id===act)+1;apply({add:id,i});act=id;log({add:id,i});tuck()};
-// Drawing keys: E eraser, P pen, L line, F fill, S select, O lasso, H flip, [ smaller, ] bigger, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
+// Drawing keys: E eraser, P pen, L line, F fill, S select, O lasso, R turn the selection, H flip, [ smaller, ] bigger, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
 document.addEventListener('keydown',e=>{if(!K||!$('dr').open||!$('drask').hidden||e.altKey)return;const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}}
   else if(k==='['||k===']'){e.preventDefault();if(now||/fill|select|lasso/.test(held))return;const t=tool(),up=k===']',at=up?t.s:t.s-1,by=at<10?1:at<50?5:10; // small steps for thin brushes, bigger ones for wide
     t.s=up?Math.min(100,(Math.floor(t.s/by)+1)*by):Math.max(1,(Math.ceil(t.s/by)-1)*by);remember('brush',JSON.stringify(brush));kit()}
   else if(k==='h'){e.preventDefault();if(!e.repeat)flip()}
+  else if(k==='r'){e.preventDefault();turn()}
   else if(k==='escape'){e.preventDefault();if(!now)sel?drop():leave()}
   else if(sel&&(k==='delete'||k==='backspace')){e.preventDefault();snip()}
   else if(sel&&k==='enter'&&e.target.id!=='selx'){e.preventDefault();if(!now)settle()}
