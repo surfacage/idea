@@ -113,6 +113,8 @@ dialog::backdrop{background:#0009}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}.in .txt h3{font-size:21px;line-height:1.25;margin:4px 0}
 .in .txt ul,.in .txt ol{display:block;margin:4px 0;padding-left:1.5em;list-style:disc outside}.in .txt ol{list-style:decimal outside}
 .txt blockquote{margin:6px 0;padding:8px 14px;background:var(--panel);border-radius:6px;font-style:italic}
+.ac{position:relative}.ac ul{position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);border:1.5px solid var(--act);border-radius:8px;box-shadow:0 6px 20px #0003}
+.ac li{min-height:44px;padding:10px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}.ac li[aria-selected=true]{background:var(--act);color:var(--actink)}@media(hover:hover){.ac li:not([aria-selected=true]):hover{background:var(--panel)}}
 .facts-in{display:grid;gap:20px}#tidy{margin-top:10px}.pick:empty{display:none}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pick button{padding:6px 12px;background:var(--c,var(--panel));color:var(--t,var(--ink));font-size:15px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:8px}.rel button{padding:0;font-size:22px}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#002b36}
@@ -488,7 +490,7 @@ function openIdea(id){
 /* ---------- editor, with drafts kept in this browser until saved ---------- */
 let E=null,drafts={},saving=false,working=0;
 const N=$('f-desc'),blank=()=>N.classList.toggle('blank',!N.textContent&&!N.querySelector('li,h3,blockquote')&&N.childNodes.length<2);
-$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words'}),h('div',{class:'pick',id:'pick-'+f}))),h('div',{},h('p',{class:'hint',id:'factsh'}),h('button',{type:'button',id:'tidy',on:{click:()=>{tidy=!tidy;drawPick()}}})));
+$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})),h('div',{class:'pick',id:'pick-'+f}))),h('div',{},h('p',{class:'hint',id:'factsh'}),h('button',{type:'button',id:'tidy',on:{click:()=>{tidy=!tidy;FIELDS.forEach(f=>acOff(f[0]));drawPick()}}})));
 let tidy=false;
 const F={title:$('f-title'),desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
 const readForm=()=>{for(const k in F)E[k]=F[k].value};
@@ -511,17 +513,31 @@ function drawRels(){const others=D.ideas.filter(i=>i.id!==E.id).sort((a,b)=>a.ti
   $('rels').replaceChildren(...E.rels.map((r,n)=>{const s=h('select',{'aria-label':'Related idea',on:{change:()=>{r.to=s.value;touch()}}},h('option',{value:''},'Choose an idea'),others.map(o=>h('option',{value:o.id},o.title)));s.value=r.to||'';const k=h('input',{list:'kinds',placeholder:'inspired by',maxlength:80,'aria-label':'How they connect',autocapitalize:'none',on:{input:()=>{r.kind=k.value;touch()}}});k.value=r.kind||'';
     return h('div',{class:'rel'},k,s,h('button',{type:'button','aria-label':'Remove connection',on:{click:()=>{E.rels.splice(n,1);touch();drawRels()}}},'×'))}))}
 function drawPick(){let spare=0;
-  for(const[f,label]of FIELDS){const inp=F[f],all=known(f),bits=inp.value.split(/[,;]/),end=bits.at(-1).trim(),half=end&&!all.has(end.toLowerCase())?end.toLowerCase():''; // half: an entry still being typed
-    const have=list(inp.value,/[,;]/).map(t=>t.toLowerCase());
-    let o=[...all].sort((a,b)=>b[1].n-a[1].n||a[1].name.localeCompare(b[1].name));
+  for(const[f,label]of FIELDS){let o=[...known(f)].sort((a,b)=>b[1].n-a[1].n||a[1].name.localeCompare(b[1].name));
     if(tidy){o=o.filter(([,t])=>!t.n);spare+=o.length;
       $('pick-'+f).replaceChildren(...o.map(([,t])=>h('button',{type:'button','aria-label':`Remove ${t.name} from saved ${label}`,on:{click:async e=>{const b=e.currentTarget;b.disabled=true;try{await commit(k=>unsave(k,f,t.name));drawPick()}catch(x){b.disabled=false;$('ederr').textContent=say(x);$('ederr').hidden=false;$('ed').scrollTop=0}}}},t.name+' ×')));continue}
-    o=o.filter(([k])=>!have.includes(k)&&(!half||k.includes(half)));const more=o.length-24;
-    $('pick-'+f).replaceChildren(...o.slice(0,24).map(([,t])=>h('button',{type:'button',css:f==='tags'?paint(t.name):{},on:{mousedown:e=>e.preventDefault(),click:()=>{inp.value=[...list((half?bits.slice(0,-1):bits).join(','),/,/),t.name].join(', ')+', ';touch();drawPick()}}},t.name)),...(more>0?[h('span',{class:'hint'},`${more} more. Type to find them.`)]:[]))}
-  $('factsh').textContent=!tidy?'Separate entries with commas. New ones are saved for next time, each in its own field.':spare?'Tap an entry to remove it from its saved list. Entries still used by an idea are not shown.':'Nothing to remove: every saved entry is still used by an idea.';
+    $('pick-'+f).replaceChildren()}
+  $('factsh').textContent=!tidy?'Separate entries with commas. Type 3 letters to see ones you have used before.':spare?'Tap an entry to remove it from its saved list. Entries still used by an idea are not shown.':'Nothing to remove: every saved entry is still used by an idea.';
   $('tidy').textContent=tidy?'Done':'Remove saved entries'}
+// Type-ahead: after 3 letters, offer this field's saved entries for the entry the cursor is in
+let acAt=-1;
+const acOff=f=>{const u=$('ac-'+f);u.hidden=true;u.replaceChildren();acAt=-1;F[f].setAttribute('aria-expanded','false');F[f].removeAttribute('aria-activedescendant')};
+const spotIn=inp=>{const v=inp.value,c=inp.selectionStart??v.length,a=Math.max(v.lastIndexOf(',',c-1),v.lastIndexOf(';',c-1))+1,z=v.slice(c).search(/[,;]/);return{v,a,z:z<0?v.length:c+z}};
+function acPick(f,name){const inp=F[f],{v,a,z}=spotIn(inp),front=v.slice(0,a)+(a?' ':'')+name,rest=v.slice(z);inp.value=front+(rest||', ');const c=front.length+(rest?0:2);inp.setSelectionRange(c,c);acOff(f);touch()}
+function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(tidy||q.length<3)return;
+  const have=list(v.slice(0,a)+','+v.slice(z),/[,;]/).map(t=>t.toLowerCase());
+  const o=[...known(f)].filter(([k])=>k.includes(q)&&k!==q&&!have.includes(k)).sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,6);if(!o.length)return;
+  const u=$('ac-'+f);u.replaceChildren(...o.map(([k,t],n)=>{const at=t.name.toLowerCase().indexOf(q);return h('li',{id:`ac-${f}-${n}`,role:'option','aria-selected':'false',on:{mousedown:e=>e.preventDefault(),click:()=>acPick(f,t.name)}},...(at<0?[t.name]:[t.name.slice(0,at),h('b',{},t.name.slice(at,at+q.length)),t.name.slice(at+q.length)]))}));
+  u.hidden=false;inp.setAttribute('aria-expanded','true');
+  const over=u.getBoundingClientRect().bottom+8-(window.visualViewport?.height||innerHeight);if(over>0)$('ed').scrollBy(0,over)} // keep the list above the phone keyboard
+for(const[f]of FIELDS){const inp=F[f],u=$('ac-'+f);
+  inp.addEventListener('blur',()=>acOff(f));
+  inp.addEventListener('keydown',e=>{if(u.hidden||e.isComposing)return;const o=[...u.children];
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();acAt=e.key==='ArrowDown'?(acAt+1)%o.length:(acAt<1?o.length:acAt)-1;o.forEach((x,n)=>x.setAttribute('aria-selected',n===acAt));inp.setAttribute('aria-activedescendant',o[acAt].id)}
+    else if((e.key==='Enter'||e.key==='Tab')&&acAt>=0){e.preventDefault();o[acAt].click()}
+    else if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();acOff(f)}})}
 $('reladd').onclick=()=>{E.rels.push({id:newId('r'),kind:'',to:''});touch();drawRels();$('rels').lastChild.querySelector('input').focus()};
-for(const k in F)F[k].addEventListener('input',()=>{touch();if(FIELDS.some(f=>f[0]===k))drawPick()});
+for(const k in F)F[k].addEventListener('input',()=>{touch();if(FIELDS.some(f=>f[0]===k))suggest(k)});
 // Notes toolbar
 const cmd=(c,v)=>{N.focus();document.execCommand('styleWithCSS',false,false);document.execCommand('defaultParagraphSeparator',false,'div');document.execCommand(c,false,v)};
 const inN=()=>{const q=getSelection();return q.rangeCount&&N.contains(q.anchorNode)?q.getRangeAt(0):null};
