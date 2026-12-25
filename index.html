@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Idea wall</title>
+<title>idea</title>
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="theme-color" content="#eee8d5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23002b36'/%3E%3Cpath d='M8 8h30v30H8z' fill='%231f78b8'/%3E%3Cpath d='M42 8h14v14H42z' fill='%23b58900'/%3E%3Cpath d='M42 26h14v30H42z' fill='%23bf2b73'/%3E%3Cpath d='M8 42h30v14H8z' fill='%232aa198'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <style>
 /* Solarized palette, a few accents deepened so small text stays readable. Swatches: each tag owns a paint colour; an idea without a picture is a flat field of it. */
 :root{color-scheme:light;/* always Solarized Light; the second value of each pair is the dark one */--bg:light-dark(#fdf6e3,#002b36);--ink:light-dark(#073642,#eee8d5);--soft:light-dark(#50666d,#93a1a1);--line:light-dark(#d5cfba,#24515d);--panel:light-dark(#eee8d5,#073642);--band:light-dark(#eee8d5,#073642);--bandink:var(--ink);--act:light-dark(#1a6ea8,#4ba3e0);--actink:light-dark(#fffdf6,#00212b);--bad:light-dark(#b8231f,#ff8a80)}
@@ -30,7 +30,7 @@ a{color:var(--act);overflow-wrap:anywhere}
 <style>
 .top{background:var(--band);color:var(--bandink);padding:14px max(16px,4vw) 16px}
 .top .hd{flex-wrap:wrap;display:flex;align-items:center;gap:8px}
-.top h1{font-size:34px;flex:1 1 auto}.top .q{padding:8px 12px}@media(max-width:480px){.top h1{flex-basis:100%}.top .hd .q{flex:1}}
+.top h1{font:700 46px/1.1 'Dancing Script','Snell Roundhand','Segoe Script',cursive;letter-spacing:0;flex:1 1 auto}.top .q{padding:8px 12px}@media(max-width:480px){.top h1{flex-basis:100%}.top .hd .q{flex:1}}
 .top button{background:var(--act);color:var(--actink)}.top button.q{background:transparent;color:var(--ink);border:1.5px solid var(--soft)}
 .find{display:flex;gap:8px;margin-top:12px}
 .find input{background:var(--bg);color:var(--ink);border-color:var(--soft)}
@@ -67,7 +67,7 @@ a{color:var(--act);overflow-wrap:anywhere}
 .add{position:fixed;right:max(16px,4vw);bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:56px;padding:0 24px;font-size:18px;font-weight:700;box-shadow:0 4px 18px #0005;z-index:3}
 </style>
 <header class="top">
-  <div class="hd"><h1>Idea wall</h1><button id="view" class="q" type="button">Map</button><button id="sync" class="q" type="button">Refresh</button><button id="acct" class="q" type="button">Account</button></div>
+  <div class="hd"><h1>idea</h1><button id="view" class="q" type="button">Map</button><button id="sync" class="q" type="button">Refresh</button><button id="acct" class="q" type="button">Account</button></div>
   <div class="find" id="find"><input id="q" type="search" placeholder="Search ideas" aria-label="Search ideas"><button id="filt" type="button" aria-expanded="false" aria-controls="panel">Filter</button></div>
   <section id="panel" aria-label="Filter and sort" hidden>
     <div class="grid"><div><label for="tagsel">Filter by</label><select id="tagsel"></select></div>
