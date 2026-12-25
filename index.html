@@ -30,10 +30,15 @@ a{color:var(--act);overflow-wrap:anywhere}
 <style>
 .top{background:var(--band);color:var(--bandink);padding:14px max(16px,4vw) 16px}
 .top .hd{flex-wrap:wrap;display:flex;align-items:center;gap:8px}
-.top h1{font:700 46px/1.1 'Dancing Script','Snell Roundhand','Segoe Script',cursive;letter-spacing:0;flex:1 1 auto}.top .q{padding:8px 12px}@media(max-width:480px){.top h1{flex-basis:100%}.top .hd .q{flex:1}}
+.top h1{font:700 46px/1.1 'Dancing Script','Snell Roundhand','Segoe Script',cursive;letter-spacing:0;flex:1 1 auto}.top .q{padding:8px 12px}
 .top button{background:var(--act);color:var(--actink)}.top button.q{background:transparent;color:var(--ink);border:1.5px solid var(--soft)}
 .find{display:flex;gap:8px;margin-top:12px}
 .find input{background:var(--bg);color:var(--ink);border-color:var(--soft)}
+.tabs{display:flex;gap:4px;margin-top:10px;padding:4px;background:var(--bg);border-radius:10px;max-width:420px}
+.top .tabs button{flex:1;background:none;color:var(--ink)}.top .tabs button[aria-current]{background:var(--act);color:var(--actink)}
+.saved{padding:18px max(16px,4vw) 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:start}
+.saved h2{font-size:22px;margin-bottom:6px}.saved ul{list-style:none;margin:0;padding:0}.saved .lead{grid-column:1/-1;margin:0}
+.saved li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1.5px solid var(--line)}.saved li>span{flex:1;overflow-wrap:anywhere}.saved li small{display:block;font-size:14px;color:var(--soft)}
 #filt{flex:none;white-space:nowrap}
 #panel .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
 #panel label{display:block;font-weight:700;font-size:14px;margin-bottom:3px}
@@ -67,7 +72,8 @@ a{color:var(--act);overflow-wrap:anywhere}
 .add{position:fixed;right:max(16px,4vw);bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:56px;padding:0 24px;font-size:18px;font-weight:700;box-shadow:0 4px 18px #0005;z-index:3}
 </style>
 <header class="top">
-  <div class="hd"><h1>idea</h1><button id="view" class="q" type="button">Map</button><button id="sync" class="q" type="button">Refresh</button><button id="acct" class="q" type="button">Account</button></div>
+  <div class="hd"><h1>idea</h1><button id="sync" class="q" type="button">Refresh</button><button id="acct" class="q" type="button">Account</button></div>
+  <nav class="tabs" id="tabs" aria-label="Sections"><button type="button" data-v="wall">Wall</button><button type="button" data-v="map">Map</button><button type="button" data-v="tags">Tags</button></nav>
   <div class="find" id="find"><input id="q" type="search" placeholder="Search ideas" aria-label="Search ideas"><button id="filt" type="button" aria-expanded="false" aria-controls="panel">Filter</button></div>
   <section id="panel" aria-label="Filter and sort" hidden>
     <div class="grid"><div><label for="tagsel">Filter by</label><select id="tagsel"></select></div>
@@ -116,7 +122,7 @@ dialog::backdrop{background:#0009}
 .in label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}.chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--act)}
 .ac{position:relative}.ac ul{position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);border:1.5px solid var(--act);border-radius:8px;box-shadow:0 6px 20px #0003}
 .ac li{min-height:44px;padding:10px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}.ac li[aria-selected=true]{background:var(--act);color:var(--actink)}@media(hover:hover){.ac li:not([aria-selected=true]):hover{background:var(--panel)}}
-.facts-in{display:grid;gap:20px}#tidy{margin-top:10px}.pick:empty{display:none}.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pick button{padding:6px 12px;background:var(--c,var(--panel));color:var(--t,var(--ink));font-size:15px}
+.facts-in{display:grid;gap:20px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:8px}.rel button{padding:0;font-size:22px}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#002b36}
 .gal div{flex:none;width:100%;scroll-snap-align:center;display:grid;place-items:center;min-height:200px;color:#fff}
@@ -435,19 +441,27 @@ function card(i){const p=i.pics[0],c=links(i.id).length,b=h('button',{class:'car
 let cols=0;const colsNow=()=>Math.max(2,Math.min(6,Math.floor(innerWidth/215)));
 function draw(){
   G=tally();if(loaded)picked=picked.filter(p=>G[part(p).f]?.has(part(p).k));
-  $('view').textContent=view==='wall'?'Map':'Wall';$('add').hidden=!loaded;
-  $('panel').hidden=!open;$('filt').setAttribute('aria-expanded',open);$('filt').textContent=(open?'Hide filter':'Filter')+(picked.length?` (${picked.length})`:'');
+  const T=view==='tags';for(const b of $('tabs').children)b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('find').hidden=T;$('add').hidden=!loaded||T;
+  $('panel').hidden=!open||T;$('filt').setAttribute('aria-expanded',open);$('filt').textContent=(open?'Hide filter':'Filter')+(picked.length?` (${picked.length})`:'');
   $('sort').value=sort;$('mode').value=mode;$('modebox').hidden=picked.length<2;
   const[od,oa]=$('dir').options;od.textContent=sort==='az'?'Z to A':'Newest first';oa.textContent=sort==='az'?'A to Z':'Oldest first';$('dir').value=dir;
   const rest=FIELDS.map(([f,label])=>[label,[...G[f]].map(([k,t])=>[f+':'+k,t]).filter(([p])=>!picked.includes(p)).sort((a,b)=>a[1].name.localeCompare(b[1].name))]).filter(g=>g[1].length);
   $('tagsel').replaceChildren(h('option',{value:''},picked.length?'Add another':rest.length?'Everything':'Nothing to filter yet'),...rest.map(([label,o])=>h('optgroup',{label},o.map(([p,t])=>h('option',{value:p},`${t.name} (${t.n})`)))));$('tagsel').disabled=!rest.length;
   $('tags').replaceChildren(...picked.map(p=>{const{f,name,label}=part(p);return h('button',{type:'button',css:f==='tags'?paint(name):{},'aria-label':`Remove filter ${label}: ${name}`,on:{click:()=>{picked=picked.filter(x=>x!==p);draw()}}},`${f==='tags'?'':label+': '}${name} ×`)}),...(picked.length?[h('button',{type:'button',on:{click:()=>{picked=[];draw()}}},'Clear')]:[]));
-  const m=$('main'),L=shown();if(loaded)status(L.length);
+  const m=$('main'),L=shown();if(loaded)status(T?D.ideas.length:L.length);
+  if(T)return drawTags();
   if(!D.ideas.length){m.replaceChildren(loaded?h('div',{class:'empty'},h('div',{class:'sw'},...Array.from({length:18},(_,i)=>h('i',{css:{background:PAINT[(i*3+1)%8][0]}})),h('div',{},h('h2',{},'Your wall is ready for its first idea'),h('button',{type:'button',on:{click:()=>edit()}},'Add an idea')))):'');return}
   if(!L.length){m.replaceChildren(h('div',{class:'note'},h('p',{},'No ideas match.'),h('button',{type:'button',on:{click:()=>{picked=[];$('q').value='';draw()}}},'Show all')));return}
   if(view==='map')return drawMap(L);
   cols=colsNow();const c=Array.from({length:cols},()=>h('div',{class:'col'}));L.forEach((i,n)=>c[n%cols].append(card(i)));m.replaceChildren(h('div',{class:'wall'},c))
 }
+// Every saved entry, field by field. One in use opens its ideas; an unused one can be removed
+function drawTags(){const more=(b,t)=>{b.disabled=true;b.textContent=t};
+  $('main').replaceChildren(h('div',{class:'saved'},h('p',{class:'hint lead'},'These are the entries suggested as you type. To remove one that is in use, take it out of its ideas first.'),
+    ...FIELDS.map(([f,label])=>{const o=[...known(f)].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+      return h('section',{'aria-label':label},h('h2',{},label),o.length?h('ul',{},o.map(([k,t])=>h('li',{},h('span',{},t.name,h('small',{},t.n?`${t.n} ${t.n===1?'idea':'ideas'}`:'Not used')),
+        t.n?h('button',{type:'button','aria-label':`Show ideas with ${label} ${t.name}`,on:{click:()=>{picked=[f+':'+k];$('q').value='';go('wall')}}},'Show ideas')
+          :h('button',{type:'button',class:'bad','aria-label':`Remove ${t.name} from ${label}`,on:{click:async e=>{more(e.currentTarget,'Removing…');try{await commit(b=>unsave(b,f,t.name));tell('')}catch(x){tell(say(x));scrollTo(0,0)}draw()}}},'Remove')))):h('p',{class:'hint'},'Nothing saved yet.'))})))}
 const sv=(t,p={},...k)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const a in p)e.setAttribute(a,p[a]);e.append(...k);return e};
 function drawMap(L){
   const ix=new Map(L.map((i,n)=>[i.id,n])),E=D.rels.filter(r=>ix.has(r.from)&&ix.has(r.to)&&r.from!==r.to),n=L.length;
@@ -491,8 +505,7 @@ function openIdea(id){
 /* ---------- editor, with drafts kept in this browser until saved ---------- */
 let E=null,drafts={},saving=false,working=0;
 const N=$('f-desc'),blank=()=>N.classList.toggle('blank',!N.textContent&&!N.querySelector('li,h3,blockquote')&&N.childNodes.length<2);
-$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})),h('div',{class:'pick',id:'pick-'+f}))),h('div',{},h('p',{class:'hint',id:'factsh'}),h('button',{type:'button',id:'tidy',on:{click:()=>{tidy=!tidy;FIELDS.forEach(f=>acOff(f[0]));drawPick()}}})));
-let tidy=false;
+$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})))),h('p',{class:'hint'},'Separate entries with commas. Type 3 letters to see ones you have used before.'));
 const F={title:$('f-title'),desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
 const readForm=()=>{for(const k in F)E[k]=F[k].value};
 let dt;const touch=()=>{if(!E)return;readForm();E.dirty=true;clearTimeout(dt);const e=E;dt=setTimeout(()=>{drafts[e.key]=e;put('drafts',drafts)},300)};
@@ -502,7 +515,7 @@ function edit(i){
   E=drafts[key]||{key,id:i?.id||newId('i'),old:i?.pics||[],title:i?.title||'',desc:i?.desc||'',links:i?.links.join('\n')||'',pics:(i?.pics||[]).map(name=>({name})),rels:i?D.rels.filter(r=>r.from===i.id).map(r=>({...r})):[]};
   for(const[f]of FIELDS)E[f]??=i?(i[f]||[]).join(', '):picked.map(part).filter(p=>p.f===f).map(p=>p.name).join(', ');
   for(const k in F)F[k].value=E[k];$('edt').textContent=i||key!=='new'?'Edit idea':'New idea';$('ederr').hidden=true;$('pich').textContent='Large photos are shrunk to about 2000 pixels before they are saved.';
-  tidy=false;allLit();linkRow(false);drawPics();drawRels();drawPick();show($('ed'))
+  allLit();linkRow(false);drawPics();drawRels();show($('ed'))
 }
 function drawPics(){$('pics').replaceChildren(...E.pics.map((p,n)=>{const im=h('img',{alt:'Picture '+(n+1)});(p.buf?Promise.resolve(p.url??=URL.createObjectURL(new Blob([p.buf],{type:p.type}))):pic(p.name)).then(u=>im.src=u,()=>{});
   return h('figure',{},im,h('button',{type:'button',class:'x','aria-label':'Remove picture '+(n+1),on:{click:()=>{E.pics.splice(n,1);touch();drawPics()}}},'×'),n?h('button',{type:'button',class:'c',on:{click:()=>{E.pics.unshift(...E.pics.splice(n,1));touch();drawPics()}}},'Make cover'):h('span',{class:'on'},'Cover'))}))}
@@ -513,13 +526,6 @@ function drawRels(){const others=D.ideas.filter(i=>i.id!==E.id).sort((a,b)=>a.ti
   $('kinds').replaceChildren(...[...new Set([...KINDS,...D.rels.map(r=>r.kind)])].map(k=>h('option',{value:k})));
   $('rels').replaceChildren(...E.rels.map((r,n)=>{const s=h('select',{'aria-label':'Related idea',on:{change:()=>{r.to=s.value;touch()}}},h('option',{value:''},'Choose an idea'),others.map(o=>h('option',{value:o.id},o.title)));s.value=r.to||'';const k=h('input',{list:'kinds',placeholder:'inspired by',maxlength:80,'aria-label':'How they connect',autocapitalize:'none',on:{input:()=>{r.kind=k.value;touch()}}});k.value=r.kind||'';
     return h('div',{class:'rel'},k,s,h('button',{type:'button','aria-label':'Remove connection',on:{click:()=>{E.rels.splice(n,1);touch();drawRels()}}},'×'))}))}
-function drawPick(){let spare=0;
-  for(const[f,label]of FIELDS){let o=[...known(f)].sort((a,b)=>b[1].n-a[1].n||a[1].name.localeCompare(b[1].name));
-    if(tidy){o=o.filter(([,t])=>!t.n);spare+=o.length;
-      $('pick-'+f).replaceChildren(...o.map(([,t])=>h('button',{type:'button','aria-label':`Remove ${t.name} from saved ${label}`,on:{click:async e=>{const b=e.currentTarget;b.disabled=true;try{await commit(k=>unsave(k,f,t.name));drawPick()}catch(x){b.disabled=false;$('ederr').textContent=say(x);$('ederr').hidden=false;$('ed').scrollTop=0}}}},t.name+' ×')));continue}
-    $('pick-'+f).replaceChildren()}
-  $('factsh').textContent=!tidy?'Separate entries with commas. Type 3 letters to see ones you have used before.':spare?'Tap an entry to remove it from its saved list. Entries still used by an idea are not shown.':'Nothing to remove: every saved entry is still used by an idea.';
-  $('tidy').textContent=tidy?'Done':'Remove saved entries'}
 // The General box puts "General" in every list field, beside anything already there; it is ticked whenever all of them have it
 const ALL='General',isAll=t=>t.toLowerCase()===ALL.toLowerCase();
 const allLit=()=>{$('f-general').checked=FIELDS.every(([f])=>list(F[f].value,/[,;]/).some(isAll))};
@@ -529,7 +535,7 @@ let acAt=-1;
 const acOff=f=>{const u=$('ac-'+f);u.hidden=true;u.replaceChildren();acAt=-1;F[f].setAttribute('aria-expanded','false');F[f].removeAttribute('aria-activedescendant')};
 const spotIn=inp=>{const v=inp.value,c=inp.selectionStart??v.length,a=Math.max(v.lastIndexOf(',',c-1),v.lastIndexOf(';',c-1))+1,z=v.slice(c).search(/[,;]/);return{v,a,z:z<0?v.length:c+z}};
 function acPick(f,name){const inp=F[f],{v,a,z}=spotIn(inp),front=v.slice(0,a)+(a?' ':'')+name,rest=v.slice(z);inp.value=front+(rest||', ');const c=front.length+(rest?0:2);inp.setSelectionRange(c,c);acOff(f);touch();allLit()}
-function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(tidy||q.length<3)return;
+function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(q.length<3)return;
   const have=list(v.slice(0,a)+','+v.slice(z),/[,;]/).map(t=>t.toLowerCase());
   const o=[...known(f)].filter(([k])=>k.includes(q)&&k!==q&&!have.includes(k)).sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,6);if(!o.length)return;
   const u=$('ac-'+f);u.replaceChildren(...o.map(([k,t],n)=>{const at=t.name.toLowerCase().indexOf(q);return h('li',{id:`ac-${f}-${n}`,role:'option','aria-selected':'false',on:{mousedown:e=>e.preventDefault(),click:()=>acPick(f,t.name)}},...(at<0?[t.name]:[t.name.slice(0,at),h('b',{},t.name.slice(at,at+q.length)),t.name.slice(at+q.length)]))}));
@@ -600,7 +606,7 @@ function drawDraft(){const k=Object.keys(drafts)[0],d=$('draft');d.hidden=!k||!l
 const tell=(m,b)=>{const n=$('note');n.hidden=!m;n.replaceChildren(h('p',{},m||''),b||'')};
 const status=(k=shown().length)=>{const n=D.ideas.length;$('stat').textContent=`${k<n?k+' of ':''}${n} ${n===1?'idea':'ideas'} in your OneDrive workbook`};
 let gate='';
-function drawGate(){const on=!!auth.acc;$('view').hidden=$('sync').hidden=$('find').hidden=!on;$('acct').hidden=!on;if(on)return;$('panel').hidden=true;$('add').hidden=true;$('stat').textContent='Private. Sign in to open it.';$('note').hidden=$('draft').hidden=true;
+function drawGate(){const on=!!auth.acc;$('tabs').hidden=$('sync').hidden=$('find').hidden=!on;$('acct').hidden=!on;if(on)return;$('panel').hidden=true;$('add').hidden=true;$('stat').textContent='Private. Sign in to open it.';$('note').hidden=$('draft').hidden=true;
   const b=auth.blocked();$('main').replaceChildren(gate?h('div',{class:'note',role:'alert'},h('p',{},gate)):'',h('div',{class:'empty'},h('div',{class:'sw'},...Array.from({length:18},(_,i)=>h('i',{css:{background:PAINT[(i*3+1)%8][0]}})),h('div',{},h('h2',{},'Your ideas live in your OneDrive'),b?h('p',{},b):h('button',{type:'button',on:{click:signIn}},'Sign in with Microsoft')))))}
 const signIn=()=>auth.start(auth.acc?.email).catch(e=>tell(say(e)));
 async function signOut(){store.del('auth');try{const d=await idb();d.close();idbP=undefined;indexedDB.deleteDatabase('idea-wall')}catch{}location.reload()}
@@ -616,7 +622,7 @@ $('tagsel').onchange=e=>{if(e.target.value){picked.push(e.target.value);draw()}}
 $('mode').onchange=e=>{mode=e.target.value;remember('mode',mode);draw()};
 $('sort').onchange=e=>{const az=e.target.value==='az';if(az!==(sort==='az'))dir=az?'a':'d';sort=e.target.value;remember('sort',sort);remember('dir',dir);draw()};
 $('dir').onchange=e=>{dir=e.target.value;remember('dir',dir);draw()};
-$('view').onclick=()=>{view=view==='wall'?'map':'wall';remember('view',view);draw()};
+const go=v=>{view=v;remember('view',view);draw();scrollTo(0,0)};$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v)go(v)};
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth===rw)return;rw=innerWidth;if(view==='map'||colsNow()!==cols)draw()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth.acc&&loaded&&!$('ed').open&&!$('see').open&&Date.now()-readAt>3e5)refresh()});
 (async()=>{
