@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <title>idea</title>
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<meta name="theme-color" content="#eee8d5">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23002b36'/%3E%3Cpath d='M8 8h30v30H8z' fill='%231f78b8'/%3E%3Cpath d='M42 8h14v14H42z' fill='%23b58900'/%3E%3Cpath d='M42 26h14v30H42z' fill='%23bf2b73'/%3E%3Cpath d='M8 42h30v14H8z' fill='%232aa198'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f1738">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230f1738'/%3E%3Cpath d='M8 8h30v30H8z' fill='%238fb0ff'/%3E%3Cpath d='M42 8h14v14H42z' fill='%23ffc98a'/%3E%3Cpath d='M42 26h14v30H42z' fill='%23e39bc9'/%3E%3Cpath d='M8 42h30v14H8z' fill='%2374ccd4'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <style>
-/* Solarized palette, a few accents deepened so small text stays readable. Swatches: each tag owns a paint colour; an idea without a picture is a flat field of it. */
-:root{color-scheme:light;/* always Solarized Light; the second value of each pair is the dark one */--bg:light-dark(#fdf6e3,#002b36);--ink:light-dark(#073642,#eee8d5);--soft:light-dark(#50666d,#93a1a1);--line:light-dark(#d5cfba,#24515d);--panel:light-dark(#eee8d5,#073642);--band:light-dark(#eee8d5,#073642);--bandink:var(--ink);--act:light-dark(#1a6ea8,#4ba3e0);--actink:light-dark(#fffdf6,#00212b);--bad:light-dark(#b8231f,#ff8a80)}
+/* Blue hour: dusk blues with a warm lamp-light accent. Each tag owns a paint colour; an idea without a picture is a flat field of it. */
+:root{color-scheme:dark;--bg:#17224a;--ink:#eef1ff;--soft:#b3c0e8;--line:#40528f;--panel:#243262;--band:linear-gradient(180deg,#0f1738 0%,#22357a 65%,#535a9c 100%);--bandink:var(--ink);--act:#ffc98a;--actink:#1b2042;--bad:#ffa3a3}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -60,12 +60,13 @@ a{color:var(--act);overflow-wrap:anywhere}
 .card.flat .b{min-height:130px;display:flex;flex-direction:column}
 .card.flat strong{font-size:23px;letter-spacing:-.02em}
 .card .d{font-size:14px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.card .d.lead{margin-top:0;font-size:16px;font-weight:500;-webkit-line-clamp:3}.card.flat .d.lead{font-size:18px;line-height:1.3;-webkit-line-clamp:7}
 .card .m{font-size:13px;margin-top:auto;padding-top:10px}
 .empty{padding:14px max(16px,4vw) 110px}
 .empty .sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(52px,13vw,110px);gap:8px}
 .empty .sw i{border-radius:6px}
-.empty .sw div{grid-column:1/5;grid-row:2/5;background:#1f78b8;color:#fffdf6;border-radius:6px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px}
-.empty h2{font-size:clamp(24px,7vw,44px)}.empty button{background:#fdf6e3;color:#073642}
+.empty .sw div{grid-column:1/5;grid-row:2/5;background:#33488f;color:#eef1ff;border-radius:6px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px}
+.empty h2{font-size:clamp(24px,7vw,44px)}.empty button{background:#ffc98a;color:#1b2042}
 .map{overflow:auto;padding-bottom:110px;touch-action:pan-x pan-y}
 .map svg{display:block;margin:auto}.map g[role=button]{cursor:pointer}
 .map text{font:500 13px 'Familjen Grotesk',system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
@@ -79,7 +80,7 @@ a{color:var(--act);overflow-wrap:anywhere}
   <section id="panel" aria-label="Filter and sort" hidden>
     <div class="grid"><div><label for="tagsel">Filter by</label><select id="tagsel"></select></div>
     <div id="modebox" hidden><label for="mode">Show ideas with</label><select id="mode"><option value="any">Any of these</option><option value="all">All of these</option></select></div>
-    <div><label for="sort">Sort by</label><select id="sort"><option value="new">Date created</option><option value="upd">Date updated</option><option value="az">Title</option></select></div>
+    <div><label for="sort">Sort by</label><select id="sort"><option value="new">Date created</option><option value="upd">Date updated</option><option value="az">First words</option></select></div>
     <div><label for="dir">Order</label><select id="dir"><option value="d"></option><option value="a"></option></select></div></div>
     <div class="tags" id="tags"></div>
   </section>
@@ -102,9 +103,9 @@ dialog::backdrop{background:#0009}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
 .pics figure{margin:0;position:relative;aspect-ratio:1;background:var(--panel);border-radius:6px;overflow:hidden}
 .pics img{width:100%;height:100%;object-fit:cover;display:block}
-.pics button{position:absolute;padding:0 10px;background:#002b36e6;color:#fdf6e3;font-size:13px;border-radius:0}
+.pics button{position:absolute;padding:0 10px;background:#0f1738e6;color:#eef1ff;font-size:13px;border-radius:0}
 .pics .x{top:0;right:0;width:44px;font-size:22px;padding:0;border-bottom-left-radius:8px}.pics .c{left:0;right:0;bottom:0;min-height:36px}
-.pics .on{position:absolute;left:0;bottom:0;background:#b58900;color:#00212b;font-size:13px;padding:3px 9px}
+.pics .on{position:absolute;left:0;bottom:0;background:#ffc98a;color:#1b2042;font-size:13px;padding:3px 9px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}
 .in label.up{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;min-height:64px;border-radius:8px;background:var(--act);color:var(--actink);font-weight:700;cursor:pointer;margin:0!important}
 .up input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.up:focus-within{outline:3px solid var(--act);outline-offset:2px}
@@ -127,7 +128,7 @@ dialog::backdrop{background:#0009}
 #drawb{min-height:64px;font-weight:700}.pics .e{top:0;left:0;border-bottom-right-radius:8px}
 #dr{width:100vw;max-width:100vw;overflow:hidden}#dr[open]{display:flex;flex-direction:column}
 #dr .bar{padding:8px 12px;flex:none}#dr .bar span{flex:1;margin:0;text-align:center}@media(max-width:480px){#felt{font-size:0}}#dr button{padding:8px 12px}
-#stage{flex:1;min-height:0;display:grid;place-items:center;background:#93a1a1;overflow:hidden}
+#stage{flex:1;min-height:0;display:grid;place-items:center;background:#0f1738;overflow:hidden}
 #pg{position:relative;background:#fff}#pg canvas{position:absolute;inset:0;width:100%;height:100%}
 #loop{position:absolute;pointer-events:none;overflow:visible}#loop polygon{fill:none;stroke:#073642;stroke-width:1.5px;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
 #stage{position:relative}#lp{position:absolute;z-index:2;top:8px;right:8px;width:min(330px,calc(100% - 16px));max-height:calc(100% - 16px);overflow-y:auto;background:var(--bg);border-radius:10px;padding:8px;box-shadow:0 6px 24px #0005}
@@ -153,9 +154,9 @@ dialog::backdrop{background:#0009}
 #inks button{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}#inks button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--ink)}
 #inks input{flex:none;width:60px;padding:4px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:8px}.rel button{padding:0;font-size:22px}
-.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#002b36}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#0f1738}
 .gal div{flex:none;width:100%;scroll-snap-align:center;display:grid;place-items:center;min-height:200px;color:#fff}
-.gal div{position:relative}.gal .ex{position:absolute;right:10px;bottom:10px;background:#002b36e6;color:#fdf6e3}
+.gal div{position:relative}.gal .ex{position:absolute;right:10px;bottom:10px;background:#0f1738e6;color:#eef1ff}
 .gal img{max-width:100%;max-height:68dvh;display:block}
 .see h2{font-size:36px}.see .txt{font-size:17px;max-width:66ch}
 .see ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.see h3{font-size:18px;margin-bottom:8px}
@@ -169,7 +170,6 @@ dialog::backdrop{background:#0009}
   <div class="bar"><button type="button" id="edx">Close</button><b id="edt">New idea</b><button class="go" id="save">Save</button></div>
   <div class="in">
     <p class="err" id="ederr" role="alert" hidden></p>
-    <div><label for="f-title">Idea</label><input id="f-title" maxlength="200" placeholder="A few words for it" autocomplete="off"></div>
     <div><span class="l">Pictures and drawings</span><div class="pics" id="pics"></div>
       <div class="two"><label class="up">Choose or take photos<input id="f-file" type="file" accept="image/*" multiple></label>
       <div class="paste" id="paste" contenteditable="true" role="textbox" aria-label="Paste a picture here" data-p="Press and hold, then Paste"></div>
@@ -228,7 +228,8 @@ const SAVED='Saved values'; // sheet that remembers every entry used, one column
 const WAS={'Additional Tags':'tags'}; // columns that had another name before
 const ICOL=['ID','Title','Description',...FIELDS.map(f=>f[1]),'Links','Images','Pinned','Created','Updated'],
   RCOL=['ID','From ID','From title','Relationship','To ID','To title'];
-const PAINT=[['#1f78b8','#fffdf6'],['#b58900','#00212b'],['#bf2b73','#fffdf6'],['#2aa198','#00212b'],['#b9430f','#fffdf6'],['#5c61b5','#fffdf6'],['#859900','#00212b'],['#c92a27','#fffdf6']];
+const PAINT=[['#8fb0ff','#141b38'],['#ffb877','#141b38'],['#e39bc9','#141b38'],['#74ccd4','#141b38'],['#f7937f','#141b38'],['#b0a2f5','#141b38'],['#d5cdf2','#141b38'],['#4a63bd','#ffffff']];
+const INKS=['#1f78b8','#b58900','#bf2b73','#2aa198','#b9430f','#5c61b5','#859900','#c92a27']; // colours on the drawing page
 const KINDS=['inspired by','part of','variation of','leads to','contrasts with','goes with'];
 
 /* ---------- small helpers ---------- */
@@ -338,9 +339,15 @@ async function openBook(bytes){
   return{I,R,V,async bytes(){zip.file(V.path,V.xml());for(const p in extra)zip.file(p,new XMLSerializer().serializeToString(extra[p]));zip.file(I.path,I.xml());zip.file(R.path,R.xml());return zip.generateAsync({type:'uint8array',compression:'DEFLATE'})}}
 }
 const when=v=>/^\d{5}(\.\d+)?$/.test(v)?new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,16).replace('T',' '):v;
+// Ideas have no name to fill in. Where one must be called something (the map, lists, the workbook's Title column) it goes by the start of its notes, or else its tags
+const firstLine=d=>plain(d).split('\n').map(t=>t.replace(/^• /,'').trim()).find(Boolean)||'';
+function called(i){const t=firstLine(i.desc);if(t.length>60)return t.slice(0,59).replace(/\s+\S*$/,'')+'…';
+  return t||(i.ships[0]||i.chars.join(', ')||i.fandom[0]||i.tags.join(', ')||(i.links[0]||'').replace(/^https?:\/\/(www\.)?/i,'')||(i.pics.length?(/-drawing-/.test(i.pics[0])?'Drawing ':'Picture ')+(i.made||''):'Untitled')).trim().slice(0,60)}
 function model(ir,rr){
-  const ideas=ir.map(x=>({id:x.ID.trim(),title:x.Title.trim()||'Untitled',desc:x.Description,...Object.fromEntries(FIELDS.map(([k,c])=>[k,list(x[c],/[,;\n]/)])),links:list(x.Links,/\s+/),pics:list(x.Images,/[\n;|]/),pin:/^(y|yes|true|1|x)$/i.test(x.Pinned.trim()),made:when(x.Created.trim()),upd:when(x.Updated.trim()),n:x._r}));
-  const find=(id,t)=>ideas.find(i=>i.id===id.trim())||(!id.trim()&&t.trim()&&ideas.find(i=>i.title.toLowerCase()===t.trim().toLowerCase()));
+  const ideas=ir.map(x=>({id:x.ID.trim(),title:x.Title.trim(),raw:x.Title.trim(),desc:x.Description,...Object.fromEntries(FIELDS.map(([k,c])=>[k,list(x[c],/[,;\n]/)])),links:list(x.Links,/\s+/),pics:list(x.Images,/[\n;|]/),pin:/^(y|yes|true|1|x)$/i.test(x.Pinned.trim()),made:when(x.Created.trim()),upd:when(x.Updated.trim()),n:x._r}));
+  // A name typed by hand in Excel, or before the field was removed, stays as a heading
+  for(const i of ideas){const t=i.raw.replace(/…$/,''),was=called({...i,desc:''});i.named=!!t&&t!=='Untitled'&&!firstLine(i.desc).startsWith(t)&&(!!firstLine(i.desc)||t!==was);if(!i.named)i.title=called(i)}
+  const find=(id,t)=>ideas.find(i=>i.id===id.trim())||(!id.trim()&&t.trim()&&ideas.find(i=>[i.title,i.raw].some(n=>n.toLowerCase()===t.trim().toLowerCase())));
   const rels=rr.map(x=>({id:x.ID,from:find(x['From ID'],x['From title'])?.id,kind:x.Relationship.trim()||'related to',to:find(x['To ID'],x['To title'])?.id})).filter(r=>r.from&&r.to);
   return{ideas,rels}
 }
@@ -484,7 +491,7 @@ const eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e
 function card(i){const p=i.pics[0],c=links(i.id).length,b=h('button',{class:'card'+(p?'':' flat'),type:'button',css:paint(i.tags[0]),on:{click:()=>openIdea(i.id)}});
   if(p){const w=h('span',{class:'w','data-n':p});b.append(w);eye.observe(w)}
   const m=[i.pin&&'Pinned',i.fandom.join(', '),(i.ships.length?i.ships:i.chars).join(', '),i.tags.join(', '),c&&`${c} ${c===1?'connection':'connections'}`,i.pics.length>1&&`${i.pics.length} pictures`].filter(Boolean).join(' · ');
-  b.append(h('span',{class:'b'},h('strong',{},i.title),!p&&i.desc&&h('span',{class:'d'},plain(i.desc)),m&&h('span',{class:'m',css:{display:'block'}},m)));return b}
+  b.append(h('span',{class:'b'},i.named&&h('strong',{},i.title),i.desc?(!p||!i.named)&&h('span',{class:'d'+(i.named?'':' lead')},plain(i.desc)):!i.named&&!p&&!m&&h('span',{class:'d lead'},i.title),m&&h('span',{class:'m',css:{display:'block'}},m)));return b}
 let cols=0;const colsNow=()=>Math.max(2,Math.min(6,Math.floor(innerWidth/215)));
 function draw(){
   G=tally();if(loaded)picked=picked.filter(p=>G[part(p).f]?.has(part(p).k));
@@ -561,10 +568,10 @@ function openIdea(id){
   const R=links(id).map(r=>{const out=r.from===id,o=D.ideas.find(x=>x.id===(out?r.to:r.from));return h('li',{},h('button',{type:'button',on:{click:()=>openIdea(o.id)}},h('small',{},out?`This idea is ${r.kind}`.replace(/ is (leads|contrasts|goes) /,' $1 '):`${r.kind}: this idea, from`),o.title))});
   const pin=h('button',{type:'button',on:{click:async()=>{pin.disabled=true;try{await commit(b=>{const r=b.I.read().find(x=>x.ID===id);if(r)b.I.set(r._r,'Pinned',i.pin?'':'yes')});draw();openIdea(id)}catch(e){fail(e);pin.disabled=false}}}},i.pin?'Unpin':'Pin');
   const rm=h('button',{type:'button',class:'bad',on:{click:()=>{const yes=h('button',{type:'button',class:'go',on:{click:async()=>{yes.disabled=true;yes.textContent='Deleting…';try{await commit(b=>dropIdea(b,id));d.close();draw();status();dropPics(i.pics).catch(()=>tell('The idea is deleted, but its pictures are still in your images folder.'))}catch(e){fail(e);yes.disabled=false;yes.textContent='Delete'}}}},'Delete');
-    box.replaceChildren(h('p',{css:{flex:'1 1 100%'}},`Delete "${i.title}"? Its pictures go to your OneDrive recycle bin.`),yes,h('button',{type:'button',on:{click:()=>box.replaceChildren(pin,rm)}},'Keep'));yes.focus()}}},'Delete');
+    box.replaceChildren(h('p',{css:{flex:'1 1 100%'}},`Delete this idea? Its pictures go to your OneDrive recycle bin.`),yes,h('button',{type:'button',on:{click:()=>box.replaceChildren(pin,rm)}},'Keep'));yes.focus()}}},'Delete');
   const box=h('div',{class:'row'},pin,rm);
   d.replaceChildren(h('div',{class:'bar'},h('button',{type:'button',on:{click:()=>d.close()}},'Back'),h('b'),h('button',{type:'button',class:'go',on:{click:()=>{d.close();edit(i)}}},'Edit')),i.pics.length?g:'',
-    h('div',{class:'in'},err,h('h2',{},i.title),FIELDS.some(([f])=>i[f]?.length)&&h('dl',{class:'facts'},FIELDS.filter(([f])=>i[f]?.length).flatMap(([f,label])=>[h('dt',{},label),h('dd',{class:'row'},i[f].map(t=>h('span',{class:'tag',css:f==='tags'?paint(t):{}},t)))])),i.desc&&h('div',{class:'txt'},rich(i.desc,true)),
+    h('div',{class:'in'},err,i.named&&h('h2',{},i.title),FIELDS.some(([f])=>i[f]?.length)&&h('dl',{class:'facts'},FIELDS.filter(([f])=>i[f]?.length).flatMap(([f,label])=>[h('dt',{},label),h('dd',{class:'row'},i[f].map(t=>h('span',{class:'tag',css:f==='tags'?paint(t):{}},t)))])),i.desc&&h('div',{class:'txt'},rich(i.desc,true)),
       R.length&&h('div',{},h('h3',{},'Connected ideas'),h('ul',{},R)),
       i.links.length&&h('div',{},h('h3',{},'Links'),h('ul',{},i.links.map(l=>h('li',{},/^https:\/\//i.test(l)?h('a',{href:l,target:'_blank',rel:'noopener'},l):l)))),
       i.made&&h('p',{class:'hint'},`Added ${i.made}${i.upd&&i.upd!==i.made?`, edited ${i.upd}`:''}`),box));
@@ -575,13 +582,14 @@ function openIdea(id){
 let E=null,drafts={},saving=false,working=0;
 const N=$('f-desc'),blank=()=>N.classList.toggle('blank',!N.textContent&&!N.querySelector('li,h3,blockquote')&&N.childNodes.length<2);
 $('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})))),h('p',{class:'hint'},'Separate entries with commas. Type 3 letters to see ones you have used before.'));
-const F={title:$('f-title'),desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
+const F={desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
 const readForm=()=>{for(const k in F)E[k]=F[k].value};
 let dt;const touch=()=>{if(!E)return;readForm();E.dirty=true;clearTimeout(dt);const e=E;dt=setTimeout(()=>{drafts[e.key]=e;put('drafts',drafts)},300)};
 const forget=k=>{clearTimeout(dt);delete drafts[k];put('drafts',drafts)};
 function edit(i){
   const key=i?.id||'new';
-  E=drafts[key]||{key,id:i?.id||newId('i'),old:i?.pics||[],title:i?.title||'',desc:i?.desc||'',links:i?.links.join('\n')||'',pics:(i?.pics||[]).map(name=>({name})),rels:i?D.rels.filter(r=>r.from===i.id).map(r=>({...r})):[]};
+  E=drafts[key]||{key,id:i?.id||newId('i'),old:i?.pics||[],title:i?.named?i.title:'',desc:i?.desc||'',links:i?.links.join('\n')||'',pics:(i?.pics||[]).map(name=>({name})),rels:i?D.rels.filter(r=>r.from===i.id).map(r=>({...r})):[]};
+  if(E.title){E.desc=`## ${E.title}\n${E.desc}`;E.title=''} // an old name becomes a heading in the notes
   for(const[f]of FIELDS)E[f]??=i?(i[f]||[]).join(', '):picked.map(part).filter(p=>p.f===f).map(p=>p.name).join(', ');
   for(const k in F)F[k].value=E[k];$('edt').textContent=i||key!=='new'?'Edit idea':'New idea';$('ederr').hidden=true;$('pich').textContent='Large photos are shrunk to about 2000 pixels before they are saved.';
   allLit();linkRow(false);drawPics();drawRels();show($('ed'));if(E.sketch)sketch(E.sketch.on,E.sketch)
@@ -769,7 +777,7 @@ for(const n of['pointerleave','pointerout'])cv.addEventListener(n,()=>{if(!now){
 for(const[i,k]of[['nib','s'],['opa','o']])$(i).oninput=e=>{tool()[k]=+e.target.value;remember('brush',JSON.stringify(brush));kit()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-$('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;use(/rub|select|lasso/.test(held)?'pen':held)}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;use(/rub|select|lasso/.test(held)?'pen':held)}}}));
+$('inks').append(...['#073642',...INKS,'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;use(/rub|select|lasso/.test(held)?'pen':held)}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;use(/rub|select|lasso/.test(held)?'pen':held)}}}));
 for(const m of TOOLS)$(m).onclick=()=>use(m);
 $('flip').onclick=flip;$('tips').onclick=e=>{const b=e.target.closest('button');if(b&&!now){tool().t=b.dataset.t;remember('brush',JSON.stringify(brush));kit()}};$('selx').onclick=snip;$('turn').onclick=turn;
 const undo=()=>{if(now)return;if(sel){const was=sel.piece;drop();if(was)return}if(!K.lines.length)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(now)return;settle();if(!K.redo.length)return;const l=K.redo.pop(),rest=K.redo;apply(l);if(l.add)act=l.add;if(!layer(act))act=L.at(-1).id;log(l);K.redo=rest;kit()};
@@ -822,7 +830,7 @@ $('ed').addEventListener('cancel',e=>{if(saving)e.preventDefault()});
 $('ed').addEventListener('close',()=>{if(E?.dirty){readForm();drafts[E.key]=E;put('drafts',drafts)}E=null;drawDraft()});
 $('form').onsubmit=async ev=>{ev.preventDefault();if(saving||working||!E)return;readForm();const e=E,er=$('ederr'),bad=m=>{er.textContent=m;er.hidden=false;$('ed').scrollTop=0};er.hidden=true;
   const rels=e.rels.filter(r=>r.to||r.kind.trim());
-  if(!e.title.trim()&&!e.desc.trim()&&!e.pics.length&&!e.links.trim())return bad('Add a few words, a picture or a link first.');
+  if(!e.desc.trim()&&!e.pics.length&&!e.links.trim()&&!FIELDS.some(([f])=>e[f].trim()))return bad('Add a note, a picture, a link or a tag first.');
   if(e.desc.length>30000)return bad('These notes are too long for one Excel cell. Shorten them to about 30,000 characters.');
   if(rels.some(r=>!r.to))return bad('Choose which idea each connection points to, or remove it.');
 
@@ -830,13 +838,13 @@ $('form').onsubmit=async ev=>{ev.preventDefault();if(saving||working||!E)return;
   try{const todo=e.pics.filter(p=>p.buf);let n=0;
     for(const p of todo){b.textContent=`Picture ${++n} of ${todo.length}`;await graph(at(PICS,p.name)+':/content',{method:'PUT',headers:{'Content-Type':p.type},body:p.buf});keep(p.name,p.buf,p.type);delete p.buf;delete p.url}
     b.textContent='Saving…';const now=stamp(),was=D.ideas.find(i=>i.id===e.id);
-    const x={id:e.id,title:e.title.trim()||plain(e.desc).trim().split('\n')[0].replace(/^• /,'').slice(0,60)||'Untitled',desc:e.desc.trim(),...Object.fromEntries(FIELDS.map(([f])=>[f,list(e[f],/[,;]/).map(t=>known(f).get(t.toLowerCase())?.name||t)])),links:list(e.links,/\s+/).map(l=>/^[a-z][a-z0-9+.-]*:/i.test(l)?l:'https://'+l),pics:e.pics.map(p=>p.name),pin:!!was?.pin,made:was?.made||now,upd:now};
+    const x={id:e.id,title:'',desc:e.desc.trim(),...Object.fromEntries(FIELDS.map(([f])=>[f,list(e[f],/[,;]/).map(t=>known(f).get(t.toLowerCase())?.name||t)])),links:list(e.links,/\s+/).map(l=>/^[a-z][a-z0-9+.-]*:/i.test(l)?l:'https://'+l),pics:e.pics.map(p=>p.name),pin:!!was?.pin,made:was?.made||now,upd:now};x.title=called(x);
     await commit(bk=>putIdea(bk,x,rels.map(r=>({id:r.id,kind:r.kind.trim()||'related to',to:r.to}))));
     e.dirty=false;forget(e.key);$('ed').close();draw();status();
     dropPics(e.old.filter(n=>!x.pics.includes(n))).catch(()=>{})
   }catch(x){touch();bad('Not saved. '+say(x)+' Your draft is kept, so you can press Save again.')}
   finally{saving=false;b.disabled=$('edx').disabled=false;b.textContent='Save'}};
-function drawDraft(){const k=Object.keys(drafts)[0],d=$('draft');d.hidden=!k||!loaded;if(!k)return;const x=drafts[k];d.replaceChildren(h('p',{},`Unsaved ${k==='new'?'idea':'changes'}: ${x.title||'no title yet'}`),h('button',{type:'button',class:'go',on:{click:()=>edit(k==='new'?null:D.ideas.find(i=>i.id===k)||{id:k,pics:[],links:[]})}},'Continue'),h('button',{type:'button',on:{click:()=>{forget(k);drawDraft()}}},'Discard'))}
+function drawDraft(){const k=Object.keys(drafts)[0],d=$('draft');d.hidden=!k||!loaded;if(!k)return;const x=drafts[k];d.replaceChildren(h('p',{},`Unsaved ${k==='new'?'idea':'changes'}: ${x.title||firstLine(x.desc).slice(0,50)||'no notes yet'}`),h('button',{type:'button',class:'go',on:{click:()=>edit(k==='new'?null:D.ideas.find(i=>i.id===k)||{id:k,pics:[],links:[]})}},'Continue'),h('button',{type:'button',on:{click:()=>{forget(k);drawDraft()}}},'Discard'))}
 
 /* ---------- start ---------- */
 const tell=(m,b)=>{const n=$('note');n.hidden=!m;n.replaceChildren(h('p',{},m||''),b||'')};
