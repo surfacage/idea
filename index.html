@@ -135,7 +135,12 @@ dialog::backdrop{background:#0009}
 .kit{flex:none;border-top:1.5px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;-webkit-user-select:none;user-select:none}
 .kit .row{align-items:center;flex-wrap:nowrap}.kit [aria-pressed=true]{background:var(--act);color:var(--actink)}
 .kit input[type=range]{flex:1;border:0;padding:0;accent-color:var(--act);background:none}
-#inks{display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}
+#selrow{min-height:55px}#selrow .hint{margin:0}
+#selbox{position:absolute;outline:1.5px dashed #073642;box-shadow:0 0 0 1.5px #ffffffb0;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}
+#selbox i{position:absolute;width:32px;height:32px;margin:-16px;touch-action:none}#selbox i::after{content:'';position:absolute;inset:10px;background:#fff;border:1.5px solid #1a6ea8;border-radius:3px}
+#selbox [data-h^=n]{top:0}#selbox [data-h^=s]{top:100%}#selbox [data-h$=w]{left:0}#selbox [data-h$=e]{left:100%}#selbox [data-h=n],#selbox [data-h=s]{left:50%;cursor:ns-resize}#selbox [data-h=e],#selbox [data-h=w]{top:50%;cursor:ew-resize}
+#selbox [data-h=nw],#selbox [data-h=se]{cursor:nwse-resize}#selbox [data-h=ne],#selbox [data-h=sw]{cursor:nesw-resize}
+#inks{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none}
 #inks button{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}#inks button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--ink)}
 #inks input{flex:none;width:60px;padding:4px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-bottom:8px}.rel button{padding:0;font-size:22px}
@@ -172,10 +177,11 @@ dialog::backdrop{background:#0009}
 <dialog id="dr" aria-label="Drawing">
   <div class="bar" id="drbar"><button type="button" id="drx">Cancel</button><span id="felt" class="hint" role="status"></span><button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button><button type="button" class="go" id="drok">Done</button></div>
   <div class="bar" id="drask" role="alert" hidden><b>Discard this drawing?</b><button type="button" class="bad" id="dryes">Discard</button><button type="button" id="drno">Keep drawing</button></div>
-  <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><canvas id="wet" aria-hidden="true"></canvas></div><i id="ring" hidden></i></div>
-  <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="line" title="Straight line (L). Hold Shift for level, upright or diagonal" aria-pressed="false">Line</button><button type="button" id="fill" title="Fill an area (F)" aria-pressed="false">Fill</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><span></span><button type="button" id="wipe">Clear</button></div>
-    <div class="row slides"><label title="[ smaller, ] bigger">Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
-    <div id="inks" role="group" aria-label="Colours"></div></div></dialog>
+  <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><canvas id="wet" aria-hidden="true"></canvas><div id="selbox" hidden><i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i></div></div><i id="ring" hidden></i></div>
+  <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="line" title="Straight line (L). Hold Shift for level, upright or diagonal" aria-pressed="false">Line</button><button type="button" id="fill" title="Fill an area (F)" aria-pressed="false">Fill</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><button type="button" id="select" title="Select, move and resize (S)" aria-pressed="false">Select</button></div>
+    <div class="row" id="selrow" hidden><span class="hint" id="selh" role="status"></span><button type="button" class="bad" id="selx">Delete</button></div>
+    <div class="row slides" id="slides"><label title="[ smaller, ] bigger">Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
+    <div class="row"><div id="inks" role="group" aria-label="Colours"></div><button type="button" id="flip" title="Flip horizontally (H)">Flip</button><button type="button" id="wipe">Clear</button></div></div></dialog>
 <dialog id="who" aria-label="Account"></dialog>
 <dialog id="see" class="see" aria-label="Idea"></dialog>
 
@@ -637,50 +643,83 @@ function pour(l){const W=cv.width,H=cv.height,d=cx.getImageData(0,0,W,H).data,[X
   for(let k=0;k<n;k++){const i=q[k],x=i%W;put(i);if(x)put(i-1);if(x<W-1)put(i+1);if(i>=W)put(i-W);if(i<W*(H-1))put(i+W)}
   wx.putImageData(o,0,0);dry(l.a)}
 const lay=l=>{const g=l.a<1?wx:cx;wx.clearRect(0,0,wet.width,wet.height);for(let n=0;n<l.p.length/3;n++)piece(g,l,n);tail(g,l);if(l.a<1)dry(l.a)}; // one finished line
-function redraw(){paper();if(K.base)cx.drawImage(K.base,0,0,cv.width,cv.height);for(const l of K.lines)if(l.wipe)paper();else if(l.at)pour(l);else lay(l);kit()}
-function kit(){$('undo').disabled=!K.lines.length;$('redo').disabled=!K.redo.length;for(const m of['pen','line','fill','rub'])$(m).setAttribute('aria-pressed',held===m);$('nib').disabled=held==='fill';
+const mirror=()=>{wx.clearRect(0,0,wet.width,wet.height);wx.drawImage(cv,0,0);cx.save();cx.translate(cv.width,0);cx.scale(-1,1);cx.drawImage(wet,0,0);cx.restore();wx.clearRect(0,0,wet.width,wet.height)};
+// Cut a rectangle out of the page. Bare paper becomes see-through, so a moved piece doesn't cover what it lands on; line edges next to paper lose their white fringe
+function pluck([x,y,w,h]){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),o=cx.getImageData(x,y,w,h),d=o.data;let near=new Uint8Array(w*h);
+  for(let i=0;i<near.length;i++)if(Math.min(d[i*4],d[i*4+1],d[i*4+2])>=250)near[i]=1;
+  for(let k=0;k<2;k++){const m=near.slice();for(let i=0;i<m.length;i++)if(near[i]){const q=i%w;if(q)m[i-1]||=2;if(q<w-1)m[i+1]||=2;if(i>=w)m[i-w]||=2;if(i<w*(h-1))m[i+w]||=2}near=m}
+  for(let i=0;i<near.length;i++)if(near[i]){const j=i*4,a=near[i]===1?0:255-Math.min(d[j],d[j+1],d[j+2]);d[j+3]=a;if(a)for(let n=0;n<3;n++)d[j+n]=Math.max(0,Math.round((d[j+n]-255+a)*255/a))}
+  g.putImageData(o,0,0);cx.fillStyle='#fff';cx.fillRect(x,y,w,h);return c}
+function redraw(){paper();if(K.base)cx.drawImage(K.base,0,0,cv.width,cv.height);for(const l of K.lines)if(l.wipe)paper();else if(l.at)pour(l);else if(l.flip)mirror();else if(l.cut){const c=pluck(l.cut);if(l.to)cx.drawImage(c,...l.to)}else lay(l);kit()}
+function kit(){$('undo').disabled=!K.lines.length&&!sel?.piece;$('redo').disabled=!K.redo.length;for(const m of['pen','line','fill','rub','select'])$(m).setAttribute('aria-pressed',held===m);const S=held==='select';$('slides').hidden=S;$('selrow').hidden=!S;$('selx').hidden=!sel;$('selh').textContent=sel?'Drag to move it. Pull a corner to resize, or a side to stretch.':'Drag a box around part of the drawing.';cv.style.cursor=S?'crosshair':'';$('nib').disabled=held==='fill';
   const t=tool();$('nib').value=t.s;$('nibv').textContent=t.s;$('opa').value=t.o;$('opav').textContent=t.o+'%';ring();
-  for(const b of $('inks').querySelectorAll('button'))b.setAttribute('aria-pressed',held!=='rub'&&b.dataset.k===ink)}
+  for(const b of $('inks').querySelectorAll('button'))b.setAttribute('aria-pressed',held!=='rub'&&!S&&b.dataset.k===ink)}
 const fit=()=>{const st=$('stage'),k=Math.min((st.clientWidth-16)/cv.width,(st.clientHeight-16)/cv.height);$('pg').style.width=cv.width*k+'px';$('pg').style.height=cv.height*k+'px'};
 // The cursor is a circle the size of the brush. With a pressure pen that is the widest line, at full pressure
-let over=null;function ring(e){if(e)over=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};const o=$('ring');o.hidden=!over;if(!over)return;const d=held==='fill'&&!now?.rub?12:Math.max(5,tool().s);o.style.width=o.style.height=d+'px';o.style.transform=`translate(${over.x-d/2}px,${over.y-d/2}px)`}
+let over=null;function ring(e){if(e)over=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};const o=$('ring');o.hidden=!over||held==='select';if(o.hidden)return;const d=held==='fill'&&!now?.rub?12:Math.max(5,tool().s);o.style.width=o.style.height=d+'px';o.style.transform=`translate(${over.x-d/2}px,${over.y-d/2}px)`}
 const hold=()=>{if(!E)return;E.sketch={on:K.on,w:cv.width,h:cv.height,lines:K.lines};touch()};
 async function sketch(on,back){const e=E;let base=null;
   if(on){const p=e.pics.find(x=>x.name===on);try{base=await img(p.buf?p.url??=URL.createObjectURL(new Blob([p.buf],{type:p.type})):await pic(on))}catch{delete e.sketch;$('pich').textContent='That drawing could not be opened. Try again.';return}if(E!==e)return}
-  K={on,base,lines:back?.lines||[],redo:[]};now=null;held='pen';$('felt').textContent='';$('drask').hidden=true;$('drbar').hidden=false;show($('dr'));
+  K={on,base,lines:back?.lines||[],redo:[]};now=null;held='pen';sel=null;frame();$('felt').textContent='';$('drask').hidden=true;$('drbar').hidden=false;show($('dr'));
   const st=$('stage'),k=1600/Math.max(st.clientWidth,st.clientHeight);over=null;cv.width=wet.width=back?.w||base?.naturalWidth||Math.round(st.clientWidth*k);cv.height=wet.height=back?.h||base?.naturalHeight||Math.round(st.clientHeight*k);fit();redraw()}
 // How hard the pen presses, 0 to 1, or null when the device doesn't say. Some tablets call themselves a mouse; a real mouse always reports exactly 0.5
 const force=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:null):e.pointerType==='mouse'&&e.pressure>0&&e.pressure!==.5?e.pressure:null;
+// Selection: sel.src is what was boxed, sel.box where it is now, sel.piece the cut-out once it has been moved. It joins the history when settled
+let sel=null;
+function frame(){const b=$('selbox');b.hidden=!sel;if(!sel)return;const[x,y,w,h]=sel.box;b.style.left=x/cv.width*100+'%';b.style.top=y/cv.height*100+'%';b.style.width=w/cv.width*100+'%';b.style.height=h/cv.height*100+'%'}
+const float=()=>{wx.clearRect(0,0,wet.width,wet.height);wet.style.opacity=1;if(sel?.piece)wx.drawImage(sel.piece,...sel.box);frame()};
+const step=l=>{K.lines.push(l);K.redo=[];hold()};
+function settle(){if(!sel)return;const{src,box,piece}=sel;sel=null;if(piece){cx.drawImage(piece,...box);step({cut:src,to:box})}float();kit()}
+function drop(){if(!sel)return;const was=sel.piece;sel=null;float();if(was)redraw();else kit()}
+function snip(){if(!sel||now)return;const{src,piece}=sel;sel=null;if(!piece)pluck(src);step({cut:src});float();kit()}
+const use=m=>{if(now)return;settle();held=m;kit()};
+const flip=()=>{if(now)return;settle();if(!K.base&&!K.lines.length)return;mirror();step({flip:true});kit()};
+const inPage=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+const boxed=([a,b],[x,y])=>{const c=(v,m)=>Math.max(0,Math.min(m,Math.round(v))),l=c(Math.min(a,x),cv.width),t=c(Math.min(b,y),cv.height);return[l,t,c(Math.max(a,x),cv.width)-l,c(Math.max(b,y),cv.height)-t]};
+{const b=$('selbox');
+ b.addEventListener('pointerdown',e=>{if(!sel||now||e.button||(e.pointerType==='touch'&&penSeen))return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}now={id:e.pointerId,h:e.target.dataset.h||'',at:inPage(e),from:[...sel.box]}});
+ b.addEventListener('pointermove',e=>{if(!now?.from||now.id!==e.pointerId)return;const[px,py]=inPage(e),dx=px-now.at[0],dy=py-now.at[1],[X,Y,W,H]=now.from,g=now.h;if(!sel.piece&&Math.hypot(dx,dy)<3)return;
+  let x=X,y=Y,w=W,h=H;if(!g){x+=dx;y+=dy}else{w=Math.max(8,g.includes('e')?W+dx:g.includes('w')?W-dx:W);h=Math.max(8,g.includes('s')?H+dy:g.includes('n')?H-dy:H);
+   if(g.length===2){const k=Math.max(w/W,h/H,8/Math.min(W,H));w=W*k;h=H*k} // corners keep the shape, sides stretch it
+   if(g.includes('w'))x=X+W-w;if(g.includes('n'))y=Y+H-h}
+  sel.piece||=pluck(sel.src);sel.box=[x,y,w,h].map(Math.round);float()});
+ const up=e=>{if(now?.from&&now.id===e.pointerId){now=null;kit()}};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 const spotOn=e=>{const b=cv.getBoundingClientRect(),k=cv.width/b.width,f=force(e);
   if(f!=null){now.f=now.f==null?f:now.f*.4+f*.6;now.lo=Math.min(now.lo??1,f);now.hi=Math.max(now.hi??0,f)}
   const z=tool().s*(now.f==null?1:.06+.94*now.f**1.2);return[(e.clientX-b.left)*k,(e.clientY-b.top)*k,z*k].map(v=>Math.round(v*10)/10)};
 cv.addEventListener('pointerdown',e=>{if(!K||now||(e.button&&e.button!==5))return;if(e.pointerType==='pen')penSeen=true;else if(e.pointerType==='touch'&&penSeen)return; // a resting palm
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}const rub=held==='rub'||e.button===5; // 5 is the eraser end of a pen
+  if(held==='select'&&!rub){settle();now={id:e.pointerId,mar:inPage(e)};return}
   if(held==='fill'&&!rub){const b=cv.getBoundingClientRect(),on=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v))),l={c:ink,a:tool().o/100,at:[on((e.clientX-b.left)*cv.width/b.width,cv.width),on((e.clientY-b.top)*cv.height/b.height,cv.height)]};ring(e);pour(l);K.lines.push(l);K.redo=[];kit();hold();return}
   now={id:e.pointerId,rub,line:held==='line'&&!rub,l:{c:rub?'#ffffff':ink,p:[]}};now.l.a=tool().o/100;wet.style.opacity=now.l.a;now.l.p.push(...spotOn(e));if(now.line)now.l.p[2]=Math.round(tool().s*cv.width/cv.getBoundingClientRect().width*10)/10;piece(wx,now.l,0);ring(e)});
-cv.addEventListener('pointermove',e=>{if(!now||now.id===e.pointerId)ring(e);if(now?.id!==e.pointerId)return;if(now.line){let[x,y]=spotOn(e);const p=now.l.p,[a,b,w]=p;if(e.shiftKey){const d=Math.hypot(x-a,y-b),t=Math.round(Math.atan2(y-b,x-a)/(Math.PI/4))*Math.PI/4;x=Math.round((a+d*Math.cos(t))*10)/10;y=Math.round((b+d*Math.sin(t))*10)/10}
+cv.addEventListener('pointermove',e=>{if(!now||now.id===e.pointerId)ring(e);if(now?.id!==e.pointerId)return;if(now.mar){sel={src:null,box:boxed(now.mar,inPage(e))};frame();return}if(now.line){let[x,y]=spotOn(e);const p=now.l.p,[a,b,w]=p;if(e.shiftKey){const d=Math.hypot(x-a,y-b),t=Math.round(Math.atan2(y-b,x-a)/(Math.PI/4))*Math.PI/4;x=Math.round((a+d*Math.cos(t))*10)/10;y=Math.round((b+d*Math.sin(t))*10)/10}
     p.splice(3,3,x,y,w);wx.clearRect(0,0,wet.width,wet.height);piece(wx,now.l,0);piece(wx,now.l,1);tail(wx,now.l);return}
   const all=e.getCoalescedEvents?.()||[];for(const q of all.length?all:[e]){const[x,y,w]=spotOn(q),p=now.l.p,n=p.length;if(Math.hypot(x-p[n-3],y-p[n-2])<2)continue;p.push(x,y,w);piece(wx,now.l,p.length/3-1)}});
-const lift=e=>{if(now?.id!==e.pointerId)return;lay(now.l);K.lines.push(now.l);if(e.pointerType!=='touch'&&!now.line){const on=now.hi-now.lo>.02;if(on)K.felt=true;$('felt').textContent=K.felt?'Pen pressure on':'No pen pressure'}K.redo=[];now=null;kit();hold()};
+const lift=e=>{if(now?.id!==e.pointerId)return;if(now.mar){now=null;if(sel)sel=sel.box[2]<12||sel.box[3]<12?null:{src:sel.box,box:sel.box};frame();kit();return}lay(now.l);K.lines.push(now.l);if(e.pointerType!=='touch'&&!now.line){const on=now.hi-now.lo>.02;if(on)K.felt=true;$('felt').textContent=K.felt?'Pen pressure on':'No pen pressure'}K.redo=[];now=null;kit();hold()};
 for(const n of['pointerleave','pointerout'])cv.addEventListener(n,()=>{if(!now){over=null;ring()}});
 for(const[i,k]of[['nib','s'],['opa','o']])$(i).oninput=e=>{tool()[k]=+e.target.value;remember('brush',JSON.stringify(brush));kit()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-$('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;if(held==='rub')held='pen';kit()}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;if(held==='rub')held='pen';kit()}}}));
-for(const m of['pen','line','fill','rub'])$(m).onclick=()=>{held=m;kit()};
-const undo=()=>{if(!K.lines.length||now)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(!K.redo.length||now)return;K.lines.push(K.redo.pop());redraw();hold()};
-$('undo').onclick=undo;$('redo').onclick=redo;$('wipe').onclick=()=>{if(now||(!K.base&&!K.lines.length)||K.lines.at(-1)?.wipe)return;K.lines.push({wipe:true});K.redo=[];redraw();hold()};
-// Drawing keys: E eraser, P pen, L line, F fill, [ smaller, ] bigger, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
+$('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=>h('button',{type:'button','data-k':c,'aria-label':'Colour '+c,css:{'--c':c},on:{click:()=>{ink=c;use(/rub|select/.test(held)?'pen':held)}}})),h('input',{type:'color',id:'inkany',value:'#d33682','aria-label':'Any colour',on:{input:e=>{ink=e.target.value;use(/rub|select/.test(held)?'pen':held)}}}));
+for(const m of['pen','line','fill','rub','select'])$(m).onclick=()=>use(m);
+$('flip').onclick=flip;$('selx').onclick=snip;
+const undo=()=>{if(now)return;if(sel){const was=sel.piece;drop();if(was)return}if(!K.lines.length)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(now)return;settle();if(!K.redo.length)return;K.lines.push(K.redo.pop());redraw();hold()};
+$('undo').onclick=undo;$('redo').onclick=redo;$('wipe').onclick=()=>{if(now)return;settle();if((!K.base&&!K.lines.length)||K.lines.at(-1)?.wipe)return;K.lines.push({wipe:true});K.redo=[];redraw();hold()};
+// Drawing keys: E eraser, P pen, L line, F fill, S select, H flip, [ smaller, ] bigger, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
 document.addEventListener('keydown',e=>{if(!K||!$('dr').open||!$('drask').hidden||e.altKey)return;const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}}
-  else if(k==='['||k===']'){e.preventDefault();if(now||held==='fill')return;const t=tool(),up=k===']',at=up?t.s:t.s-1,by=at<10?1:at<50?5:10; // small steps for thin brushes, bigger ones for wide
+  else if(k==='['||k===']'){e.preventDefault();if(now||/fill|select/.test(held))return;const t=tool(),up=k===']',at=up?t.s:t.s-1,by=at<10?1:at<50?5:10; // small steps for thin brushes, bigger ones for wide
     t.s=up?Math.min(100,(Math.floor(t.s/by)+1)*by):Math.max(1,(Math.ceil(t.s/by)-1)*by);remember('brush',JSON.stringify(brush));kit()}
-  else{const m={e:'rub',p:'pen',l:'line',f:'fill'}[k];if(m){e.preventDefault();if(!now){held=m;kit()}}}});
-const shut=()=>{if(E){delete E.sketch;if(E.dirty)touch()}K=null;now=null;$('dr').close()};
-const leave=()=>{if(!K.lines.length)return shut();$('drask').hidden=false;$('drbar').hidden=true;$('drno').focus()};
+  else if(k==='h'){e.preventDefault();if(!e.repeat)flip()}
+  else if(k==='escape'){e.preventDefault();if(!now)sel?drop():leave()}
+  else if(sel&&(k==='delete'||k==='backspace')){e.preventDefault();snip()}
+  else if(sel&&k==='enter'&&e.target.id!=='selx'){e.preventDefault();if(!now)settle()}
+  else{const m={e:'rub',p:'pen',l:'line',f:'fill',s:'select'}[k];if(m){e.preventDefault();use(m)}}});
+const shut=()=>{sel=null;float();if(E){delete E.sketch;if(E.dirty)touch()}K=null;now=null;$('dr').close()};
+const leave=()=>{if(now)return;settle();if(!K.lines.length)return shut();$('drask').hidden=false;$('drbar').hidden=true;$('drno').focus()};
 $('drx').onclick=leave;$('dryes').onclick=shut;$('drno').onclick=()=>{$('drask').hidden=true;$('drbar').hidden=false};
 $('dr').addEventListener('cancel',e=>{e.preventDefault();leave()});
-$('drok').onclick=async()=>{if(!K.lines.length)return shut();const e=E,on=K.on,b=$('drok');b.disabled=true;
+$('drok').onclick=async()=>{if(now)return;settle();if(!K.lines.length)return shut();const e=E,on=K.on,b=$('drok');b.disabled=true;
   try{const p=await shrink(await new Promise(k=>cv.toBlob(k,'image/png'))),one={...p,name:`${e.id}-drawing-${newId('')}.${p.type==='image/png'?'png':'jpg'}`},at=e.pics.findIndex(x=>x.name===on);
     if(at<0)e.pics.push(one);else e.pics[at]=one;shut();drawPics();$('pich').textContent='Drawing added. It goes to OneDrive when you save.'}
   catch(x){shut();$('pich').textContent=x.message||'That drawing could not be kept.'}finally{b.disabled=false}};
