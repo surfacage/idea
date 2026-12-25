@@ -174,7 +174,7 @@ dialog::backdrop{background:#0009}
   <div class="bar" id="drask" role="alert" hidden><b>Discard this drawing?</b><button type="button" class="bad" id="dryes">Discard</button><button type="button" id="drno">Keep drawing</button></div>
   <div id="stage"><div id="pg"><canvas id="cv" role="img" aria-label="Drawing page"></canvas><canvas id="wet" aria-hidden="true"></canvas></div><i id="ring" hidden></i></div>
   <div class="kit"><div class="row"><button type="button" id="pen" title="Pen (P)" aria-pressed="true">Pen</button><button type="button" id="line" title="Straight line (L). Hold Shift for level, upright or diagonal" aria-pressed="false">Line</button><button type="button" id="fill" title="Fill an area (F)" aria-pressed="false">Fill</button><button type="button" id="rub" title="Eraser (E)" aria-pressed="false">Eraser</button><span></span><button type="button" id="wipe">Clear</button></div>
-    <div class="row slides"><label>Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
+    <div class="row slides"><label title="[ smaller, ] bigger">Size <output id="nibv" for="nib"></output><input id="nib" type="range" min="1" max="100"></label><label>Opacity <output id="opav" for="opa"></output><input id="opa" type="range" min="1" max="100"></label></div>
     <div id="inks" role="group" aria-label="Colours"></div></div></dialog>
 <dialog id="who" aria-label="Account"></dialog>
 <dialog id="see" class="see" aria-label="Idea"></dialog>
@@ -670,9 +670,11 @@ $('inks').append(...['#073642',...PAINT.map(p=>p[0]),'#93a1a1','#ffffff'].map(c=
 for(const m of['pen','line','fill','rub'])$(m).onclick=()=>{held=m;kit()};
 const undo=()=>{if(!K.lines.length||now)return;K.redo.push(K.lines.pop());redraw();hold()},redo=()=>{if(!K.redo.length||now)return;K.lines.push(K.redo.pop());redraw();hold()};
 $('undo').onclick=undo;$('redo').onclick=redo;$('wipe').onclick=()=>{if(now||(!K.base&&!K.lines.length)||K.lines.at(-1)?.wipe)return;K.lines.push({wipe:true});K.redo=[];redraw();hold()};
-// Drawing keys: E eraser, P pen, L line, F fill, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
+// Drawing keys: E eraser, P pen, L line, F fill, [ smaller, ] bigger, Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo; Cmd on a Mac
 document.addEventListener('keydown',e=>{if(!K||!$('dr').open||!$('drask').hidden||e.altKey)return;const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}}
+  else if(k==='['||k===']'){e.preventDefault();if(now||held==='fill')return;const t=tool(),up=k===']',at=up?t.s:t.s-1,by=at<10?1:at<50?5:10; // small steps for thin brushes, bigger ones for wide
+    t.s=up?Math.min(100,(Math.floor(t.s/by)+1)*by):Math.max(1,(Math.ceil(t.s/by)-1)*by);remember('brush',JSON.stringify(brush));kit()}
   else{const m={e:'rub',p:'pen',l:'line',f:'fill'}[k];if(m){e.preventDefault();if(!now){held=m;kit()}}}});
 const shut=()=>{if(E){delete E.sketch;if(E.dirty)touch()}K=null;now=null;$('dr').close()};
 const leave=()=>{if(!K.lines.length)return shut();$('drask').hidden=false;$('drbar').hidden=true;$('drno').focus()};
