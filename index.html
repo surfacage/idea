@@ -582,7 +582,7 @@ function openIdea(id){
 /* ---------- editor, with drafts kept in this browser until saved ---------- */
 let E=null,drafts={},saving=false,working=0;
 const N=$('f-desc'),blank=()=>N.classList.toggle('blank',!N.textContent&&!N.querySelector('li,h3,blockquote')&&N.childNodes.length<2);
-$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})))),h('p',{class:'hint'},'Separate entries with commas. Type 3 letters to see ones you have used before.'));
+$('facts').append(...FIELDS.map(([f,label,eg])=>h('div',{},h('label',{for:'f-'+f},label),h('div',{class:'ac'},h('input',{id:'f-'+f,maxlength:1000,placeholder:eg,autocomplete:'off',autocapitalize:f==='tags'?'none':'words',role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'ac-'+f}),h('ul',{id:'ac-'+f,role:'listbox','aria-label':'Saved '+label,hidden:true})))),h('p',{class:'hint'},'Separate entries with commas. Start typing to see ones you have used before.'));
 const F={desc:{get value(){return toMd(N)},set value(v){N.replaceChildren(...rich(v));blank()},addEventListener:(t,f)=>N.addEventListener(t,f)},...Object.fromEntries(FIELDS.map(([f])=>[f,$('f-'+f)])),links:$('f-links')};
 const readForm=()=>{for(const k in F)E[k]=F[k].value};
 let dt;const touch=()=>{if(!E)return;readForm();E.dirty=true;clearTimeout(dt);const e=E;dt=setTimeout(()=>{drafts[e.key]=e;put('drafts',drafts)},300)};
@@ -609,15 +609,17 @@ function drawRels(){const others=D.ideas.filter(i=>i.id!==E.id).sort((a,b)=>a.ti
 const ALL='General',isAll=t=>t.toLowerCase()===ALL.toLowerCase();
 const allLit=()=>{$('f-general').checked=FIELDS.every(([f])=>list(F[f].value,/[,;]/).some(isAll))};
 $('f-general').onchange=e=>{const on=e.target.checked;for(const[f]of FIELDS){const l=list(F[f].value,/[,;]/).filter(t=>!isAll(t));if(on)l.push(ALL);F[f].value=l.join(', ');acOff(f)}touch()};
-// Type-ahead: after 3 letters, offer this field's saved entries for the entry the cursor is in
+// Type-ahead: from the first letter, offer this field's saved entries for the entry the cursor is in
 let acAt=-1;
 const acOff=f=>{const u=$('ac-'+f);u.hidden=true;u.replaceChildren();acAt=-1;F[f].setAttribute('aria-expanded','false');F[f].removeAttribute('aria-activedescendant')};
 const spotIn=inp=>{const v=inp.value,c=inp.selectionStart??v.length,a=Math.max(v.lastIndexOf(',',c-1),v.lastIndexOf(';',c-1))+1,z=v.slice(c).search(/[,;]/);return{v,a,z:z<0?v.length:c+z}};
 function acPick(f,name){const inp=F[f],{v,a,z}=spotIn(inp),front=v.slice(0,a)+(a?' ':'')+name,rest=v.slice(z);inp.value=front+(rest||', ');const c=front.length+(rest?0:2);inp.setSelectionRange(c,c);acOff(f);touch();allLit()}
-function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(q.length<3)return;
+// One or two letters match the start of a word; from three, anywhere in the entry
+const hit=(k,q)=>{for(let i=k.indexOf(q);i>=0;i=k.indexOf(q,i+1))if(q.length>2||!i||!/[\p{L}\p{N}]/u.test(k[i-1]))return i;return -1};
+function suggest(f){const inp=F[f],{v,a,z}=spotIn(inp),q=v.slice(a,z).trim().toLowerCase();acOff(f);if(!q)return;
   const have=list(v.slice(0,a)+','+v.slice(z),/[,;]/).map(t=>t.toLowerCase());
-  const o=[...known(f)].filter(([k])=>k.includes(q)&&k!==q&&!have.includes(k)).sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,6);if(!o.length)return;
-  const u=$('ac-'+f);u.replaceChildren(...o.map(([k,t],n)=>{const at=t.name.toLowerCase().indexOf(q);return h('li',{id:`ac-${f}-${n}`,role:'option','aria-selected':'false',on:{mousedown:e=>e.preventDefault(),click:()=>acPick(f,t.name)}},...(at<0?[t.name]:[t.name.slice(0,at),h('b',{},t.name.slice(at,at+q.length)),t.name.slice(at+q.length)]))}));
+  const o=[...known(f)].filter(([k])=>hit(k,q)>=0&&k!==q&&!have.includes(k)).sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,6);if(!o.length)return;
+  const u=$('ac-'+f);u.replaceChildren(...o.map(([k,t],n)=>{const at=hit(t.name.toLowerCase(),q);return h('li',{id:`ac-${f}-${n}`,role:'option','aria-selected':'false',on:{mousedown:e=>e.preventDefault(),click:()=>acPick(f,t.name)}},...(at<0?[t.name]:[t.name.slice(0,at),h('b',{},t.name.slice(at,at+q.length)),t.name.slice(at+q.length)]))}));
   u.hidden=false;inp.setAttribute('aria-expanded','true');
   const over=u.getBoundingClientRect().bottom+8-(window.visualViewport?.height||innerHeight);if(over>0)$('ed').scrollBy(0,over)} // keep the list above the phone keyboard
 for(const[f]of FIELDS){const inp=F[f],u=$('ac-'+f);
