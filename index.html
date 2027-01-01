@@ -18,6 +18,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',syst
 h1,h2,h3,p{margin:0}h1,h2{line-height:1.08;letter-spacing:-.02em;font-weight:700;overflow-wrap:anywhere}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:8px;padding:8px 16px;background:var(--panel);cursor:pointer;font-weight:500}
+/* centre labels by their letters: this font sits low in its line */
+button:not(.card),.bar b{text-box:trim-both cap alphabetic}
 button.go{background:var(--act);color:var(--actink)}button.bad{color:var(--bad)}button:disabled{opacity:.55;cursor:default}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
 textarea{resize:vertical;display:block}::placeholder{color:var(--soft);opacity:1}
@@ -94,9 +96,9 @@ a{color:var(--act);overflow-wrap:anywhere}
 <style>
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100vw);max-width:none;height:100dvh;max-height:none;margin:0 auto;overscroll-behavior:contain}
 #who{width:min(440px,calc(100vw - 32px));height:fit-content;margin:auto;border-radius:10px;padding:20px}#who h2{margin-bottom:10px}#who p{margin-bottom:14px;overflow-wrap:anywhere}
-dialog::backdrop{background:#0009}
+dialog:focus{outline:0}dialog::backdrop{background:#0009}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line);display:flex;gap:8px;align-items:center;padding:10px 16px}
-.bar b{flex:1;font-size:18px}
+.bar b{flex:1;font-size:18px}#ed .bar{gap:12px}#edx{flex:none;display:grid;place-items:center;width:44px;padding:0}
 .in{padding:18px 16px calc(40px + env(safe-area-inset-bottom,0px));display:grid;gap:20px}
 .in label,.in .l{display:block;font-weight:700;margin-bottom:6px}
 .hint{font-size:14px;color:var(--soft);margin-top:6px}
@@ -168,7 +170,7 @@ dialog::backdrop{background:#0009}
 .err{color:var(--bad);font-weight:500}
 </style>
 <dialog id="ed" aria-label="Edit idea"><form id="form" novalidate>
-  <div class="bar"><button type="button" id="edx">Close</button><b id="edt">New idea</b><button class="go" id="save">Save</button></div>
+  <div class="bar"><button type="button" id="edx" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="edt">New idea</b><button class="go" id="save">Save</button></div>
   <div class="in">
     <p class="err" id="ederr" role="alert" hidden></p>
     <div><span class="l">Pictures and drawings</span><div class="pics" id="pics"></div>
@@ -554,7 +556,9 @@ function drawMap(L){
 }
 
 /* ---------- one idea ---------- */
-const show=d=>{if(!d.open)d.showModal();d.scrollTop=0;document.body.style.overflow='hidden'};
+// Focus the page itself, not its first button, so no button opens with a ring around it
+const pop=d=>{d.tabIndex=-1;d.showModal();d.focus({preventScroll:true})};
+const show=d=>{if(!d.open)pop(d);d.scrollTop=0;document.body.style.overflow='hidden'};
 for(const d of[$('ed'),$('see')])d.addEventListener('close',()=>{if(!$('ed').open&&!$('see').open)document.body.style.overflow=''});
 const files=true;
 const handOver=async(name,blob)=>{const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
@@ -900,7 +904,7 @@ function drawGate(){const on=!!auth.acc;$('tabs').hidden=$('sync').hidden=$('fin
   const b=auth.blocked();$('main').replaceChildren(gate?h('div',{class:'note',role:'alert'},h('p',{},gate)):'',h('div',{class:'empty'},h('div',{class:'sw'},...Array.from({length:18},(_,i)=>h('i',{css:{background:PAINT[(i*3+1)%8][0]}})),h('div',{},h('h2',{},'Your ideas live in your OneDrive'),b?h('p',{},b):h('button',{type:'button',on:{click:signIn}},'Sign in with Microsoft')))))}
 const signIn=()=>auth.start(auth.acc?.email).catch(e=>tell(say(e)));
 async function signOut(){store.del('auth');try{const d=await idb();d.close();idbP=undefined;indexedDB.deleteDatabase('idea-wall')}catch{}location.reload()}
-$('acct').onclick=()=>{const a=auth.acc,w=$('who'),n=Object.keys(drafts).length;w.replaceChildren(h('h2',{},'Account'),h('p',{},`Signed in as ${a.email||a.name}.`),h('p',{class:'hint'},'Signing out also clears the copy of your ideas kept in this browser.'+(n?' You have an unsaved draft, which will be lost.':'')),h('div',{class:'row'},h('button',{type:'button',class:'go',on:{click:()=>w.close()}},'Close'),h('button',{type:'button',class:'bad',on:{click:signOut}},n?'Discard draft and sign out':'Sign out')));w.showModal()};
+$('acct').onclick=()=>{const a=auth.acc,w=$('who'),n=Object.keys(drafts).length;w.replaceChildren(h('h2',{},'Account'),h('p',{},`Signed in as ${a.email||a.name}.`),h('p',{class:'hint'},'Signing out also clears the copy of your ideas kept in this browser.'+(n?' You have an unsaved draft, which will be lost.':'')),h('div',{class:'row'},h('button',{type:'button',class:'go',on:{click:()=>w.close()}},'Close'),h('button',{type:'button',class:'bad',on:{click:signOut}},n?'Discard draft and sign out':'Sign out')));pop(w)};
 async function refresh(){let err='';$('sync').disabled=true;$('stat').textContent='Reading your workbook…';
   try{await(line=line.catch(()=>{}).then(load));tell('')}
   catch(e){const s=e instanceof NeedSignIn;tell(say(e),h('button',{type:'button',on:{click:s?signIn:refresh}},s?'Sign in':'Try again'));err=D.ideas.length?'Showing the last copy from this device':'Not connected to OneDrive'}
